@@ -51,3 +51,94 @@ body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 6mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  nav {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Убираем любой горизонтальный скролл у обёрток таблицы */
+  div[class*="overflow-"] {
+    overflow: visible !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Вписываем таблицу на всю ширину листа А4 */
+  table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 6.5pt !important;
+    line-height: 1.1 !important;
+  }
+
+  th,
+  td {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    padding: 2px 1px !important;
+    border: 1px solid #64748b !important;
+    text-align: center !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+  }
+
+  /* 1-я колонка (Таб. №) */
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 28px !important;
+  }
+
+  /* 2-я колонка (ФИО) — шире остальных, с переносом строк */
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 105px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+  }
+
+  /* Последние 3 колонки (Дни, Часы, Код оплаты) */
+  th:nth-last-child(-n+3),
+  td:nth-last-child(-n+3) {
+    width: 26px !important;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+}

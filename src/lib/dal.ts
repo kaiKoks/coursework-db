@@ -180,14 +180,18 @@ export async function getAuditJournal(tabelId?: number) {
         j."prichina_izmenenia" as "reason",
         u."login" as "userLogin",
         s."fio" as "sotrudnikFio",
-        s."tabel_nomer" as "tabelNomer"
+        s."tabel_nomer" as "tabelNomer",
+        j."PK_tabel" as "tabelId",
+        t."nomer_tabel" as "nomerTabel"
       FROM "journal_izmeneniy_otmetok" j
       LEFT JOIN "user_system" u ON j."PK_user_system" = u."PK_user_system"
       LEFT JOIN "Sotrudnik" s ON j."PK_sotrudnik" = s."PK_sotrudnik"
+      LEFT JOIN "tabel" t ON j."PK_tabel" = t."PK_tabel"
       WHERE j."PK_tabel" = ${tabelId}
       ORDER BY j."PK_journal_izmeneniy_otmetok" DESC
     `;
   }
+
   return await client<any[]>`
     SELECT 
       j."PK_journal_izmeneniy_otmetok" as id,
@@ -200,10 +204,12 @@ export async function getAuditJournal(tabelId?: number) {
       u."login" as "userLogin",
       s."fio" as "sotrudnikFio",
       s."tabel_nomer" as "tabelNomer",
-      j."PK_tabel" as "tabelId"
+      j."PK_tabel" as "tabelId",
+      t."nomer_tabel" as "nomerTabel"
     FROM "journal_izmeneniy_otmetok" j
     LEFT JOIN "user_system" u ON j."PK_user_system" = u."PK_user_system"
     LEFT JOIN "Sotrudnik" s ON j."PK_sotrudnik" = s."PK_sotrudnik"
+    LEFT JOIN "tabel" t ON j."PK_tabel" = t."PK_tabel"
     ORDER BY j."PK_journal_izmeneniy_otmetok" DESC
     LIMIT 100
   `;

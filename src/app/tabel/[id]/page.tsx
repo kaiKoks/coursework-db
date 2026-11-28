@@ -46,53 +46,53 @@ export default async function TabelPage({ params }: TabelPageProps) {
         </Link>
       </div>
 
-      {/* Official Form Header (Form T-13 style) */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-slate-100 pb-4">
+    {/* Official Form Header (Form T-13 style) */}
+      <div className="bg-white p-6 print:p-3 rounded-xl print:rounded-none border border-slate-200 print:border-slate-400 shadow-sm print:shadow-none space-y-4 print:space-y-2">
+        <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start sm:justify-between print:justify-between gap-4 print:gap-2 border-b border-slate-100 print:border-slate-300 pb-4 print:pb-2">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Форма по ОКУД 0301008</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 print:text-black">Форма по ОКУД 0301008</span>
               <span className="text-slate-300">•</span>
-              <span className="text-xs text-slate-500">Унифицированная форма № Т-13</span>
+              <span className="text-xs text-slate-500 print:text-slate-700">Унифицированная форма № Т-13</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mt-1">
+            <h1 className="text-2xl print:text-base font-bold text-slate-900 mt-1 print:mt-0.5">
               Табель учета рабочего времени № {header.nomer_tabel}
             </h1>
           </div>
-          <div className="text-right sm:text-right text-xs text-slate-500 space-y-1">
+          <div className="text-right text-xs print:text-[10px] text-slate-500 print:text-slate-700 space-y-1 print:space-y-0">
             <p>Утверждена Постановлением Госкомстата России</p>
             <p>от 05.01.2004 № 1</p>
           </div>
         </div>
 
         {/* Details Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 print:gap-2 pt-1 print:pt-0 text-sm print:text-xs">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 print:hidden">
               <Building className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs text-slate-500">Структурное подразделение</p>
+              <p className="text-xs print:text-[10px] text-slate-500">Структурное подразделение</p>
               <p className="font-semibold text-slate-800">{header.podrazdelenie}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 print:hidden">
               <User className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs text-slate-500">Руководитель подразделения</p>
+              <p className="text-xs print:text-[10px] text-slate-500">Руководитель подразделения</p>
               <p className="font-semibold text-slate-800">{header.rukovoditel || 'Не назначен'}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 print:hidden">
               <Calendar className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs text-slate-500">Отчетный период</p>
+              <p className="text-xs print:text-[10px] text-slate-500">Отчетный период</p>
               <p className="font-semibold text-slate-800">
                 {header.period} ({header.date_start} — {header.date_end})
               </p>
@@ -100,7 +100,6 @@ export default async function TabelPage({ params }: TabelPageProps) {
           </div>
         </div>
       </div>
-
       {/* Action / Lifecycle Toolbar */}
       <TabelActionsBar tabelId={tabelId} status={header.status_tabel} />
 

@@ -79,11 +79,14 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
                 entries.map((entry) => (
                   <TableRow key={entry.id} className="hover:bg-slate-50/70 transition-colors">
                     <TableCell className="font-mono text-xs text-slate-600 whitespace-nowrap">
-                      {entry.timestamp}
+                      {entry.timestamp ? String(entry.timestamp) : '—'}
                     </TableCell>
                     <TableCell>
-                      <Link href={`/tabel/${entry.tabelId || tabelId}`} className="text-blue-600 hover:underline font-medium text-xs">
-                        Табель № {entry.tabelId || tabelId}
+                      <Link
+                        href={`/tabel/${entry.tabelId || tabelId}`}
+                        className="text-blue-600 hover:underline font-medium text-xs"
+                      >
+                        Табель № {entry.nomerTabel || entry.tabelId || tabelId}
                       </Link>
                     </TableCell>
                     <TableCell className="font-medium text-slate-900 text-sm">
