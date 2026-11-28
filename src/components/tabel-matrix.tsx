@@ -100,7 +100,6 @@ export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }
         date: editingCell.date,
         code: selectedCode,
         hours: hoursNum,
-        userId: 2, // Табельщик
         prichina: reason,
       });
 

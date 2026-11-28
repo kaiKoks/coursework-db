@@ -66,7 +66,7 @@ export function TabelActionsBar({ tabelId, status }: TabelActionsBarProps) {
     }
     setLoading(true);
     try {
-      const res = await rejectTabelAction(tabelId, 3, rejectReason);
+      const res = await rejectTabelAction(tabelId, undefined, rejectReason);
       if (res.success) {
         toast.success(res.message);
         setRejectOpen(false);
@@ -116,7 +116,7 @@ export function TabelActionsBar({ tabelId, status }: TabelActionsBarProps) {
             </Button>
             <Button
               size="sm"
-              onClick={() => handleAction(() => approveTabelAction(tabelId, 3))}
+              onClick={() => handleAction(() => approveTabelAction(tabelId))}
               disabled={loading}
               className="bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
             >
@@ -129,7 +129,7 @@ export function TabelActionsBar({ tabelId, status }: TabelActionsBarProps) {
         {status === 'Утверждён' && (
           <Button
             size="sm"
-            onClick={() => handleAction(() => sendToAccountingAction(tabelId, 3))}
+            onClick={() => handleAction(() => sendToAccountingAction(tabelId))}
             disabled={loading}
             className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
           >
@@ -141,7 +141,7 @@ export function TabelActionsBar({ tabelId, status }: TabelActionsBarProps) {
         {status === 'В бухгалтерии' && (
           <Button
             size="sm"
-            onClick={() => handleAction(() => closeTabelAction(tabelId, 5))}
+            onClick={() => handleAction(() => closeTabelAction(tabelId))}
             disabled={loading}
             className="bg-slate-700 hover:bg-slate-800 text-white gap-1.5"
           >

@@ -4,8 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Calendar, Users, ClipboardList, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { OperatorUser } from '@/lib/dal';
+import { OperatorSwitcher } from '@/components/operator-switcher';
 
-export function Navbar() {
+interface NavbarProps {
+  currentUserId: number;
+  users: OperatorUser[];
+}
+
+export function Navbar({ currentUserId, users }: NavbarProps) {
   const pathname = usePathname();
 
   const navItems = [
@@ -48,13 +55,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-right hidden sm:block">
-            <p className="text-xs font-semibold text-slate-800">Оператор: Табельщик</p>
-            <p className="text-[10px] text-muted-foreground">PostgreSQL: localhost:5432/k</p>
-          </div>
-          <div className="h-8 w-8 rounded-full bg-slate-200 border flex items-center justify-center font-bold text-xs text-slate-700">
-            ТБ
-          </div>
+          <OperatorSwitcher currentUserId={currentUserId} users={users} />
         </div>
       </div>
     </header>

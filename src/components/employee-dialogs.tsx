@@ -62,7 +62,6 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
         grafikId: Number(scheduleId),
         formaId: Number(formaId),
         tabelNomer: tabelNomer ? Number(tabelNomer) : undefined,
-        userId: 1, // Администратор
       });
 
       if (res.success) {

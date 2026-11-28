@@ -3,8 +3,9 @@
 import { client } from '@/db';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-
-export interface ActionResult<T = any> {
+import { verifyCredentials, createSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+ interface ActionResult<T = any> {
   success: boolean;
   message?: string;
   error?: string;
@@ -182,4 +183,35 @@ export async function fireSotrudnikAction(data: {
   } catch (err: any) {
     return { success: false, error: err.message || 'Ошибка увольнения сотрудника' };
   }
+}
+export async function loginAction(login: string, password: string): Promise<ActionResult> {
+  try {
+    const cleanLogin = login.trim();
+    if (!cleanLogin || !password) {
+      return { success: false, error: 'Введите логин и пароль' };
+    }
+
+    const user = await verifyCredentials(cleanLogin, password);
+    if (!user) {
+      return { success: false, error: 'Неверный логин или пароль' };
+    }
+
+    await createSession(user);
+    revalidatePath('/', 'layout');
+
+    return {
+      success: true,
+      message: `Вход выполнен (${user.login})`,
+      data: { id: user.id, login: user.login, role: user.role },
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Ошибка при входе в систему' };
+  }
+}
+export async function logoutAction(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete('session');
+  cookieStore.delete('operator_id');
+  revalidatePath('/', 'layout');
+  redirect('/login');
 }
