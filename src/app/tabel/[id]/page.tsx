@@ -1,0 +1,118 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getTabelDetails, getCodesList } from '@/lib/dal';
+
+export const dynamic = 'force-dynamic';
+import { TabelActionsBar } from '@/components/tabel-actions-bar';
+import { TabelMatrix } from '@/components/tabel-matrix';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, History, Building, User, Calendar } from 'lucide-react';
+
+interface TabelPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function TabelPage({ params }: TabelPageProps) {
+  const { id } = await params;
+  const tabelId = Number(id);
+  if (isNaN(tabelId)) {
+    notFound();
+  }
+
+  const [{ header, rows }, codes] = await Promise.all([
+    getTabelDetails(tabelId),
+    getCodesList(),
+  ]);
+
+  if (!header) {
+    notFound();
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top back & audit navigation */}
+      <div className="flex items-center justify-between print:hidden">
+        <Link href="/">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="h-4 w-4" />
+            <span>Назад ко всем табелям</span>
+          </Button>
+        </Link>
+        <Link href={`/audit?tabel=${tabelId}`}>
+          <Button variant="outline" size="sm" className="gap-1.5 text-slate-600 hover:text-slate-900">
+            <History className="h-4 w-4" />
+            <span>История правок</span>
+          </Button>
+        </Link>
+      </div>
+
+      {/* Official Form Header (Form T-13 style) */}
+      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Форма по ОКУД 0301008</span>
+              <span className="text-slate-300">•</span>
+              <span className="text-xs text-slate-500">Унифицированная форма № Т-13</span>
+            </div>
+            <h1 className="text-2xl font-bold text-slate-900 mt-1">
+              Табель учета рабочего времени № {header.nomer_tabel}
+            </h1>
+          </div>
+          <div className="text-right sm:text-right text-xs text-slate-500 space-y-1">
+            <p>Утверждена Постановлением Госкомстата России</p>
+            <p>от 05.01.2004 № 1</p>
+          </div>
+        </div>
+
+        {/* Details Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1 text-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+              <Building className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Структурное подразделение</p>
+              <p className="font-semibold text-slate-800">{header.podrazdelenie}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+              <User className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Руководитель подразделения</p>
+              <p className="font-semibold text-slate-800">{header.rukovoditel || 'Не назначен'}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+              <Calendar className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Отчетный период</p>
+              <p className="font-semibold text-slate-800">
+                {header.period} ({header.date_start} — {header.date_end})
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Action / Lifecycle Toolbar */}
+      <TabelActionsBar tabelId={tabelId} status={header.status_tabel} />
+
+      {/* Main Interactive Matrix */}
+      <TabelMatrix
+        tabelId={tabelId}
+        rows={rows}
+        startDate={header.date_start}
+        endDate={header.date_end}
+        status={header.status_tabel}
+        codes={codes}
+      />
+    </div>
+  );
+}

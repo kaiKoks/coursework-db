@@ -1,0 +1,210 @@
+import { db, client } from '@/db';
+
+export interface TabelListItem {
+  pkTabel: number;
+  nomerTabel: number;
+  dataFormirovania: string;
+  dataUtverzdenia: string;
+  podrazdelenie: string;
+  podrazdelenieId: number;
+  status: string;
+  statusId: number;
+  monthAndYear: string;
+  periodId: number;
+  dateStart: string;
+  dateEnd: string;
+  sotrudnikCount: number;
+}
+
+export interface TabelHeader {
+  nomer_tabel: number;
+  podrazdelenie: string;
+  rukovoditel: string;
+  period: string;
+  date_start: string;
+  date_end: string;
+  status_tabel: string;
+}
+
+export interface TabelRow {
+  tabel_nomer: number;
+  fio: string;
+  kod_vida_oplati: number;
+  worked_days: number;
+  worked_hours: number;
+  [day: `d${number}`]: string | number;
+}
+
+export async function getTabelsList(): Promise<TabelListItem[]> {
+  const rows = await client<any[]>`
+    SELECT 
+      t."PK_tabel" as "pkTabel",
+      t."nomer_tabel" as "nomerTabel",
+      to_char(t."data_formirovania", 'YYYY-MM-DD') as "dataFormirovania",
+      to_char(t."data_utverzdenia", 'YYYY-MM-DD') as "dataUtverzdenia",
+      p."name_podrazdelenia" as "podrazdelenie",
+      p."PK_podrazdelenie" as "podrazdelenieId",
+      st."name_status_period" as "status",
+      st."PK_status_tabel" as "statusId",
+      per."month_and_year" as "monthAndYear",
+      per."PK_period_tabel_uchet" as "periodId",
+      to_char(per."date_start_period", 'YYYY-MM-DD') as "dateStart",
+      to_char(per."date_end_period", 'YYYY-MM-DD') as "dateEnd",
+      COUNT(DISTINCT ot."PK_sotrudnik")::int as "sotrudnikCount"
+    FROM "tabel" t
+    JOIN "podrazdelenie" p ON t."PK_podrazdelenie" = p."PK_podrazdelenie"
+    JOIN "status_tabel" st ON t."PK_status_tabel" = st."PK_status_tabel"
+    JOIN "period_tabel_uchet" per ON t."PK_period_tabel_uchet" = per."PK_period_tabel_uchet"
+    LEFT JOIN "otmetka_tabel" ot ON t."PK_tabel" = ot."PK_tabel"
+    GROUP BY t."PK_tabel", t."nomer_tabel", t."data_formirovania", t."data_utverzdenia",
+             p."name_podrazdelenia", p."PK_podrazdelenie", st."name_status_period", st."PK_status_tabel",
+             per."month_and_year", per."PK_period_tabel_uchet", per."date_start_period", per."date_end_period"
+    ORDER BY t."PK_tabel" DESC
+  `;
+  return rows;
+}
+
+export async function getTabelDetails(tabelId: number) {
+  const [headerRows, matrixRows] = await Promise.all([
+    client<TabelHeader[]>`SELECT * FROM get_tabel_t13_header(${tabelId})`,
+    client<TabelRow[]>`SELECT * FROM get_tabel_t13(${tabelId})`,
+  ]);
+
+  return {
+    header: headerRows[0] || null,
+    rows: matrixRows,
+  };
+}
+
+export async function getCodesList() {
+  return await client<any[]>`
+    SELECT 
+      "PK_kod_y_n" as id,
+      "code",
+      "full_name_code_y_n" as name,
+      "primechanie" as description
+    FROM "kod_y_n"
+    ORDER BY "code"
+  `;
+}
+
+export async function getEmployeesList() {
+  return await client<any[]>`
+    SELECT 
+      s."PK_sotrudnik" as id,
+      s."tabel_nomer" as "tabelNomer",
+      s."fio",
+      to_char(s."date_rozdenia", 'YYYY-MM-DD') as "birthDate",
+      to_char(s."date_priema_na_rabotu", 'YYYY-MM-DD') as "hireDate",
+      to_char(s."date_uvolnenia", 'YYYY-MM-DD') as "fireDate",
+      d."full_name_dolznost" as "dolznost",
+      p."name_podrazdelenia" as "podrazdelenie",
+      g."hours_in_work_day" as "hoursInWorkDay",
+      tn."name_rabochey_nedeli" as "workWeekType"
+    FROM "Sotrudnik" s
+    LEFT JOIN "dolznost" d ON s."PK_dolznost" = d."PK_dolznost"
+    LEFT JOIN "podrazdelenie" p ON s."PK_podrazdelenie" = p."PK_podrazdelenie"
+    LEFT JOIN "grafik_raboti" g ON s."PK_grafik_raboti" = g."PK_grafik_raboti"
+    LEFT JOIN "tip_rabochey_nedeli" tn ON g."PK_tip_rabochey_nedeli" = tn."PK_tip_rabochey_nedeli"
+    ORDER BY s."tabel_nomer" ASC
+  `;
+}
+
+export interface OperatorUser {
+  id: number;
+  login: string;
+  role: string;
+  fio?: string | null;
+  department?: string | null;
+}
+
+export async function getSystemUsers(): Promise<OperatorUser[]> {
+  return await client<OperatorUser[]>`
+    SELECT 
+      u."PK_user_system" as id,
+      u."login",
+      r."name_role" as role,
+      s."fio",
+      p."name_podrazdelenia" as department
+    FROM "user_system" u
+    LEFT JOIN "user_role" r ON u."PK_user_role" = r."PK_user_role"
+    LEFT JOIN "Sotrudnik" s ON u."PK_sotrudnik" = s."PK_sotrudnik"
+    LEFT JOIN "podrazdelenie" p ON s."PK_podrazdelenie" = p."PK_podrazdelenie"
+    ORDER BY u."PK_user_system" ASC
+  `;
+}
+
+export async function getDictionaries() {
+  const [departments, positions, periods, schedules, payForms, users] = await Promise.all([
+    client<any[]>`SELECT "PK_podrazdelenie" as id, "name_podrazdelenia" as name, "kod_podrazdelenia" as code FROM "podrazdelenie" ORDER BY id`,
+    client<any[]>`SELECT "PK_dolznost" as id, "full_name_dolznost" as name, "kratkoe_name_dolznost" as short_name FROM "dolznost" ORDER BY id`,
+    client<any[]>`
+      SELECT 
+        p."PK_period_tabel_uchet" as id, 
+        p."month_and_year" as name, 
+        to_char(p."date_start_period", 'YYYY-MM-DD') as "startDate",
+        to_char(p."date_end_period", 'YYYY-MM-DD') as "endDate",
+        sp."name_status_period" as status
+      FROM "period_tabel_uchet" p
+      JOIN "status_period" sp ON p."PK_status_period" = sp."PK_status_period"
+      ORDER BY p."date_start_period" DESC
+    `,
+    client<any[]>`
+      SELECT g."PK_grafik_raboti" as id, g."code_grafik" as code, g."hours_in_work_day" as hours, tn."name_rabochey_nedeli" as name
+      FROM "grafik_raboti" g
+      JOIN "tip_rabochey_nedeli" tn ON g."PK_tip_rabochey_nedeli" = tn."PK_tip_rabochey_nedeli"
+      ORDER BY id
+    `,
+    client<any[]>`SELECT "PK_forma_oplati_truda" as id FROM "forma_oplati_truda" ORDER BY id`,
+    client<any[]>`
+      SELECT u."PK_user_system" as id, u."login", r."name_role" as role, u."PK_sotrudnik" as "sotrudnikId"
+      FROM "user_system" u
+      LEFT JOIN "user_role" r ON u."PK_user_role" = r."PK_user_role"
+      ORDER BY id
+    `,
+  ]);
+
+  return { departments, positions, periods, schedules, payForms, users };
+}
+
+export async function getAuditJournal(tabelId?: number) {
+  if (tabelId) {
+    return await client<any[]>`
+      SELECT 
+        j."PK_journal_izmeneniy_otmetok" as id,
+        j."date_and_time_izmenenia" as "timestamp",
+        j."old_code" as "oldCode",
+        j."new_code" as "newCode",
+        j."old_hours" as "oldHours",
+        j."new_hours" as "newHours",
+        j."prichina_izmenenia" as "reason",
+        u."login" as "userLogin",
+        s."fio" as "sotrudnikFio",
+        s."tabel_nomer" as "tabelNomer"
+      FROM "journal_izmeneniy_otmetok" j
+      LEFT JOIN "user_system" u ON j."PK_user_system" = u."PK_user_system"
+      LEFT JOIN "Sotrudnik" s ON j."PK_sotrudnik" = s."PK_sotrudnik"
+      WHERE j."PK_tabel" = ${tabelId}
+      ORDER BY j."PK_journal_izmeneniy_otmetok" DESC
+    `;
+  }
+  return await client<any[]>`
+    SELECT 
+      j."PK_journal_izmeneniy_otmetok" as id,
+      j."date_and_time_izmenenia" as "timestamp",
+      j."old_code" as "oldCode",
+      j."new_code" as "newCode",
+      j."old_hours" as "oldHours",
+      j."new_hours" as "newHours",
+      j."prichina_izmenenia" as "reason",
+      u."login" as "userLogin",
+      s."fio" as "sotrudnikFio",
+      s."tabel_nomer" as "tabelNomer",
+      j."PK_tabel" as "tabelId"
+    FROM "journal_izmeneniy_otmetok" j
+    LEFT JOIN "user_system" u ON j."PK_user_system" = u."PK_user_system"
+    LEFT JOIN "Sotrudnik" s ON j."PK_sotrudnik" = s."PK_sotrudnik"
+    ORDER BY j."PK_journal_izmeneniy_otmetok" DESC
+    LIMIT 100
+  `;
+}

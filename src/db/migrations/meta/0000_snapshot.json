@@ -1,0 +1,1400 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "prevId": "",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.status_period": {
+      "name": "status_period",
+      "schema": "",
+      "columns": {
+        "PK_status_period": {
+          "name": "PK_status_period",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_status_period": {
+          "name": "name_status_period",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.status_tabel": {
+      "name": "status_tabel",
+      "schema": "",
+      "columns": {
+        "PK_status_tabel": {
+          "name": "PK_status_tabel",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_status_period": {
+          "name": "name_status_period",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.user_role": {
+      "name": "user_role",
+      "schema": "",
+      "columns": {
+        "PK_user_role": {
+          "name": "PK_user_role",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_role": {
+          "name": "name_role",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opisanie_polnomochiy": {
+          "name": "opisanie_polnomochiy",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.document_osnovanie": {
+      "name": "document_osnovanie",
+      "schema": "",
+      "columns": {
+        "PK_document_osnovanie": {
+          "name": "PK_document_osnovanie",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nomer_document": {
+          "name": "nomer_document",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_document": {
+          "name": "date_document",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_start_action": {
+          "name": "date_start_action",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_end_action": {
+          "name": "date_end_action",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_document_tip": {
+          "name": "PK_document_tip",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_sotrudnik": {
+          "name": "PK_sotrudnik",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship14": {
+          "name": "IX_Relationship14",
+          "columns": [
+            {
+              "expression": "PK_document_tip",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship18": {
+          "name": "IX_Relationship18",
+          "columns": [
+            {
+              "expression": "PK_sotrudnik",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship14": {
+          "name": "Relationship14",
+          "tableFrom": "document_osnovanie",
+          "tableTo": "document_tip",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_document_tip"
+          ],
+          "columnsTo": [
+            "PK_document_tip"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship18": {
+          "name": "Relationship18",
+          "tableFrom": "document_osnovanie",
+          "tableTo": "Sotrudnik",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_sotrudnik"
+          ],
+          "columnsTo": [
+            "PK_sotrudnik"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.Sotrudnik": {
+      "name": "Sotrudnik",
+      "schema": "",
+      "columns": {
+        "PK_sotrudnik": {
+          "name": "PK_sotrudnik",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tabel_nomer": {
+          "name": "tabel_nomer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fio": {
+          "name": "fio",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_rozdenia": {
+          "name": "date_rozdenia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_priema_na_rabotu": {
+          "name": "date_priema_na_rabotu",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_uvolnenia": {
+          "name": "date_uvolnenia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_forma_oplati_truda": {
+          "name": "PK_forma_oplati_truda",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_dolznost": {
+          "name": "PK_dolznost",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_grafik_raboti": {
+          "name": "PK_grafik_raboti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_podrazdelenie": {
+          "name": "PK_podrazdelenie",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship1": {
+          "name": "IX_Relationship1",
+          "columns": [
+            {
+              "expression": "PK_forma_oplati_truda",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship2": {
+          "name": "IX_Relationship2",
+          "columns": [
+            {
+              "expression": "PK_dolznost",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship5": {
+          "name": "IX_Relationship5",
+          "columns": [
+            {
+              "expression": "PK_grafik_raboti",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship6": {
+          "name": "IX_Relationship6",
+          "columns": [
+            {
+              "expression": "PK_podrazdelenie",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship1": {
+          "name": "Relationship1",
+          "tableFrom": "Sotrudnik",
+          "tableTo": "forma_oplati_truda",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_forma_oplati_truda"
+          ],
+          "columnsTo": [
+            "PK_forma_oplati_truda"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship2": {
+          "name": "Relationship2",
+          "tableFrom": "Sotrudnik",
+          "tableTo": "dolznost",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_dolznost"
+          ],
+          "columnsTo": [
+            "PK_dolznost"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship5": {
+          "name": "Relationship5",
+          "tableFrom": "Sotrudnik",
+          "tableTo": "grafik_raboti",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_grafik_raboti"
+          ],
+          "columnsTo": [
+            "PK_grafik_raboti"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship6": {
+          "name": "Relationship6",
+          "tableFrom": "Sotrudnik",
+          "tableTo": "podrazdelenie",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_podrazdelenie"
+          ],
+          "columnsTo": [
+            "PK_podrazdelenie"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.tabel": {
+      "name": "tabel",
+      "schema": "",
+      "columns": {
+        "PK_tabel": {
+          "name": "PK_tabel",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nomer_tabel": {
+          "name": "nomer_tabel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_utverzdenia": {
+          "name": "data_utverzdenia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_formirovania": {
+          "name": "data_formirovania",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_podrazdelenie": {
+          "name": "PK_podrazdelenie",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_status_tabel": {
+          "name": "PK_status_tabel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_period_tabel_uchet": {
+          "name": "PK_period_tabel_uchet",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship15": {
+          "name": "IX_Relationship15",
+          "columns": [
+            {
+              "expression": "PK_status_tabel",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship16": {
+          "name": "IX_Relationship16",
+          "columns": [
+            {
+              "expression": "PK_period_tabel_uchet",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship7": {
+          "name": "IX_Relationship7",
+          "columns": [
+            {
+              "expression": "PK_podrazdelenie",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship15": {
+          "name": "Relationship15",
+          "tableFrom": "tabel",
+          "tableTo": "status_tabel",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_status_tabel"
+          ],
+          "columnsTo": [
+            "PK_status_tabel"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship16": {
+          "name": "Relationship16",
+          "tableFrom": "tabel",
+          "tableTo": "period_tabel_uchet",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_period_tabel_uchet"
+          ],
+          "columnsTo": [
+            "PK_period_tabel_uchet"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship7": {
+          "name": "Relationship7",
+          "tableFrom": "tabel",
+          "tableTo": "podrazdelenie",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_podrazdelenie"
+          ],
+          "columnsTo": [
+            "PK_podrazdelenie"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.period_tabel_uchet": {
+      "name": "period_tabel_uchet",
+      "schema": "",
+      "columns": {
+        "PK_period_tabel_uchet": {
+          "name": "PK_period_tabel_uchet",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "month_and_year": {
+          "name": "month_and_year",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_start_period": {
+          "name": "date_start_period",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_end_period": {
+          "name": "date_end_period",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_status_period": {
+          "name": "PK_status_period",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship17": {
+          "name": "IX_Relationship17",
+          "columns": [
+            {
+              "expression": "PK_status_period",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship17": {
+          "name": "Relationship17",
+          "tableFrom": "period_tabel_uchet",
+          "tableTo": "status_period",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_status_period"
+          ],
+          "columnsTo": [
+            "PK_status_period"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.podrazdelenie": {
+      "name": "podrazdelenie",
+      "schema": "",
+      "columns": {
+        "PK_podrazdelenie": {
+          "name": "PK_podrazdelenie",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kod_podrazdelenia": {
+          "name": "kod_podrazdelenia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_podrazdelenia": {
+          "name": "name_podrazdelenia",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "FK_PK_podrazdelenie": {
+          "name": "FK_PK_podrazdelenie",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship20": {
+          "name": "IX_Relationship20",
+          "columns": [
+            {
+              "expression": "FK_PK_podrazdelenie",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship20": {
+          "name": "Relationship20",
+          "tableFrom": "podrazdelenie",
+          "tableTo": "podrazdelenie",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "FK_PK_podrazdelenie"
+          ],
+          "columnsTo": [
+            "PK_podrazdelenie"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.user_system": {
+      "name": "user_system",
+      "schema": "",
+      "columns": {
+        "PK_user_system": {
+          "name": "PK_user_system",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "login": {
+          "name": "login",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password": {
+          "name": "password",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_user_role": {
+          "name": "PK_user_role",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_sotrudnik": {
+          "name": "PK_sotrudnik",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship13": {
+          "name": "IX_Relationship13",
+          "columns": [
+            {
+              "expression": "PK_user_role",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "IX_Relationship19": {
+          "name": "IX_Relationship19",
+          "columns": [
+            {
+              "expression": "PK_sotrudnik",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship13": {
+          "name": "Relationship13",
+          "tableFrom": "user_system",
+          "tableTo": "user_role",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_user_role"
+          ],
+          "columnsTo": [
+            "PK_user_role"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship19": {
+          "name": "Relationship19",
+          "tableFrom": "user_system",
+          "tableTo": "Sotrudnik",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_sotrudnik"
+          ],
+          "columnsTo": [
+            "PK_sotrudnik"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.forma_oplati_truda": {
+      "name": "forma_oplati_truda",
+      "schema": "",
+      "columns": {
+        "PK_forma_oplati_truda": {
+          "name": "PK_forma_oplati_truda",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.priznak_oplachivaemosti": {
+      "name": "priznak_oplachivaemosti",
+      "schema": "",
+      "columns": {
+        "PK_priznak_oplachivaemosti": {
+          "name": "PK_priznak_oplachivaemosti",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_priznak_oplachivaemosti": {
+          "name": "name_priznak_oplachivaemosti",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.document_tip": {
+      "name": "document_tip",
+      "schema": "",
+      "columns": {
+        "PK_document_tip": {
+          "name": "PK_document_tip",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_tip_document": {
+          "name": "name_tip_document",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.dolznost": {
+      "name": "dolznost",
+      "schema": "",
+      "columns": {
+        "PK_dolznost": {
+          "name": "PK_dolznost",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "full_name_dolznost": {
+          "name": "full_name_dolznost",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kratkoe_name_dolznost": {
+          "name": "kratkoe_name_dolznost",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_kategoria_personala": {
+          "name": "PK_kategoria_personala",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship3": {
+          "name": "IX_Relationship3",
+          "columns": [
+            {
+              "expression": "PK_kategoria_personala",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship3": {
+          "name": "Relationship3",
+          "tableFrom": "dolznost",
+          "tableTo": "kategoria_personala",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_kategoria_personala"
+          ],
+          "columnsTo": [
+            "PK_kategoria_personala"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.kategoria_personala": {
+      "name": "kategoria_personala",
+      "schema": "",
+      "columns": {
+        "PK_kategoria_personala": {
+          "name": "PK_kategoria_personala",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_kategoria_personala": {
+          "name": "name_kategoria_personala",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.tip_rabochey_nedeli": {
+      "name": "tip_rabochey_nedeli",
+      "schema": "",
+      "columns": {
+        "PK_tip_rabochey_nedeli": {
+          "name": "PK_tip_rabochey_nedeli",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name_rabochey_nedeli": {
+          "name": "name_rabochey_nedeli",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.kod_y_n": {
+      "name": "kod_y_n",
+      "schema": "",
+      "columns": {
+        "PK_kod_y_n": {
+          "name": "PK_kod_y_n",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "full_name_code_y_n": {
+          "name": "full_name_code_y_n",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primechanie": {
+          "name": "primechanie",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_priznak_oplachivaemosti": {
+          "name": "PK_priznak_oplachivaemosti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship10": {
+          "name": "IX_Relationship10",
+          "columns": [
+            {
+              "expression": "PK_priznak_oplachivaemosti",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship10": {
+          "name": "Relationship10",
+          "tableFrom": "kod_y_n",
+          "tableTo": "priznak_oplachivaemosti",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_priznak_oplachivaemosti"
+          ],
+          "columnsTo": [
+            "PK_priznak_oplachivaemosti"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.grafik_raboti": {
+      "name": "grafik_raboti",
+      "schema": "",
+      "columns": {
+        "PK_grafik_raboti": {
+          "name": "PK_grafik_raboti",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code_grafik": {
+          "name": "code_grafik",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hours_in_work_day": {
+          "name": "hours_in_work_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_tip_rabochey_nedeli": {
+          "name": "PK_tip_rabochey_nedeli",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship4": {
+          "name": "IX_Relationship4",
+          "columns": [
+            {
+              "expression": "PK_tip_rabochey_nedeli",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship4": {
+          "name": "Relationship4",
+          "tableFrom": "grafik_raboti",
+          "tableTo": "tip_rabochey_nedeli",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_tip_rabochey_nedeli"
+          ],
+          "columnsTo": [
+            "PK_tip_rabochey_nedeli"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.otmetka_tabel": {
+      "name": "otmetka_tabel",
+      "schema": "",
+      "columns": {
+        "PK_otmetka_tabel": {
+          "name": "PK_otmetka_tabel",
+          "type": "serial",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_otmetka_tabel": {
+          "name": "date_otmetka_tabel",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_hours": {
+          "name": "work_hours",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_sotrudnik": {
+          "name": "PK_sotrudnik",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_tabel": {
+          "name": "PK_tabel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_kod_y_n": {
+          "name": "PK_kod_y_n",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "IX_Relationship21": {
+          "name": "IX_Relationship21",
+          "columns": [
+            {
+              "expression": "PK_kod_y_n",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship21": {
+          "name": "Relationship21",
+          "tableFrom": "otmetka_tabel",
+          "tableTo": "kod_y_n",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_kod_y_n"
+          ],
+          "columnsTo": [
+            "PK_kod_y_n"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "Relationship8": {
+          "name": "Relationship8",
+          "tableFrom": "otmetka_tabel",
+          "tableTo": "Sotrudnik",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_sotrudnik"
+          ],
+          "columnsTo": [
+            "PK_sotrudnik"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "restrict"
+        },
+        "Relationship9": {
+          "name": "Relationship9",
+          "tableFrom": "otmetka_tabel",
+          "tableTo": "tabel",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_tabel"
+          ],
+          "columnsTo": [
+            "PK_tabel"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "PK_otmetka_tabel": {
+          "name": "PK_otmetka_tabel",
+          "columns": [
+            "PK_tabel",
+            "PK_sotrudnik",
+            "PK_otmetka_tabel"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.journal_izmeneniy_otmetok": {
+      "name": "journal_izmeneniy_otmetok",
+      "schema": "",
+      "columns": {
+        "PK_journal_izmeneniy_otmetok": {
+          "name": "PK_journal_izmeneniy_otmetok",
+          "type": "serial",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_and_time_izmenenia": {
+          "name": "date_and_time_izmenenia",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "old_code": {
+          "name": "old_code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_code": {
+          "name": "new_code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "old_hours": {
+          "name": "old_hours",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_hours": {
+          "name": "new_hours",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prichina_izmenenia": {
+          "name": "prichina_izmenenia",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_otmetka_tabel": {
+          "name": "PK_otmetka_tabel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_user_system": {
+          "name": "PK_user_system",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "PK_sotrudnik": {
+          "name": "PK_sotrudnik",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "PK_tabel": {
+          "name": "PK_tabel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "IX_Relationship12": {
+          "name": "IX_Relationship12",
+          "columns": [
+            {
+              "expression": "PK_user_system",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int4_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "Relationship11": {
+          "name": "Relationship11",
+          "tableFrom": "journal_izmeneniy_otmetok",
+          "tableTo": "otmetka_tabel",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_otmetka_tabel",
+            "PK_sotrudnik",
+            "PK_tabel"
+          ],
+          "columnsTo": [
+            "PK_otmetka_tabel",
+            "PK_sotrudnik",
+            "PK_tabel"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "restrict"
+        },
+        "Relationship12": {
+          "name": "Relationship12",
+          "tableFrom": "journal_izmeneniy_otmetok",
+          "tableTo": "user_system",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "PK_user_system"
+          ],
+          "columnsTo": [
+            "PK_user_system"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "PK_journal_izmeneniy_otmetok": {
+          "name": "PK_journal_izmeneniy_otmetok",
+          "columns": [
+            "PK_tabel",
+            "PK_sotrudnik",
+            "PK_otmetka_tabel",
+            "PK_journal_izmeneniy_otmetok"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "tables": {}
+  }
+}
