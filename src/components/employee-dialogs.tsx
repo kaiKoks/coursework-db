@@ -24,17 +24,34 @@ import { UserPlus, UserX, Loader2 } from 'lucide-react';
 import { addSotrudnikAction, fireSotrudnikAction } from '@/app/actions';
 import { toast } from 'sonner';
 
+export interface PrikazOption {
+  PK_prikaz: number;
+  name_prikaz: string;
+  nomer_prikaza: number;
+  date_prikaza: string;
+  date_prikaza_formatted?: string;
+}
+
 interface AddEmployeeDialogProps {
   departments: { id: number; name: string }[];
   positions: { id: number; name: string }[];
   schedules: { id: number; name: string; hours: number }[];
   payForms: { id: number }[];
+  prikazy: PrikazOption[];
 }
 
-export function AddEmployeeDialog({ departments, positions, schedules, payForms }: AddEmployeeDialogProps) {
+export function AddEmployeeDialog({
+  departments,
+  positions,
+  schedules,
+  payForms,
+  prikazy,
+}: AddEmployeeDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const hirePrikazy = prikazy.filter((p) => p.name_prikaz === 'Приказ о приёме на работу');
 
   const [fio, setFio] = useState('');
   const [tabelNomer, setTabelNomer] = useState('');
@@ -44,10 +61,13 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
   const [positionId, setPositionId] = useState('');
   const [scheduleId, setScheduleId] = useState('');
   const [formaId, setFormaId] = useState('1');
+  const [prikazId, setPrikazId] = useState(
+    hirePrikazy[0] ? String(hirePrikazy[0].PK_prikaz) : '1'
+  );
 
   const handleAdd = async () => {
-    if (!fio.trim() || !departmentId || !positionId || !scheduleId) {
-      toast.error('Заполните обязательные поля: ФИО, подразделение, должность и график');
+    if (!fio.trim() || !departmentId || !positionId || !scheduleId || !prikazId) {
+      toast.error('Заполните обязательные поля: ФИО, подразделение, должность, график и приказ');
       return;
     }
 
@@ -61,6 +81,7 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
         dolznostId: Number(positionId),
         grafikId: Number(scheduleId),
         formaId: Number(formaId),
+        prikazId: Number(prikazId),
         tabelNomer: tabelNomer ? Number(tabelNomer) : undefined,
       });
 
@@ -88,11 +109,11 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
           <span>Принять сотрудника</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-125">
         <DialogHeader>
           <DialogTitle>Прием на работу</DialogTitle>
           <DialogDescription>
-            Заполните данные нового сотрудника. Запись будет добавлена через процедуру add_sotrudnik.
+            Заполните данные нового сотрудника и выберите приказ о приёме. Запись будет добавлена через процедуру add_sotrudnik.
           </DialogDescription>
         </DialogHeader>
 
@@ -150,6 +171,22 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <label className="font-medium text-slate-700">Приказ о приёме на работу *</label>
+            <Select value={prikazId} onValueChange={setPrikazId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Выберите приказ о приёме..." />
+              </SelectTrigger>
+              <SelectContent>
+                {hirePrikazy.map((p) => (
+                  <SelectItem key={p.PK_prikaz} value={String(p.PK_prikaz)}>
+                    {p.name_prikaz} № {p.nomer_prikaza} от {p.date_prikaza_formatted || p.date_prikaza}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid gap-1.5">
@@ -218,21 +255,35 @@ export function AddEmployeeDialog({ departments, positions, schedules, payForms 
 export function FireEmployeeDialog({
   tabelNomer,
   fio,
+  prikazy,
 }: {
   tabelNomer: number;
   fio: string;
+  prikazy: PrikazOption[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const firePrikazy = prikazy.filter((p) => p.name_prikaz === 'Приказ об увольнении');
+
   const [fireDate, setFireDate] = useState(new Date().toISOString().split('T')[0]);
+  const [prikazId, setPrikazId] = useState(
+    firePrikazy[0] ? String(firePrikazy[0].PK_prikaz) : '2'
+  );
 
   const handleFire = async () => {
+    if (!prikazId) {
+      toast.error('Укажите приказ об увольнении');
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fireSotrudnikAction({
         tabelNomer,
         fireDate,
+        prikazId: Number(prikazId),
       });
 
       if (res.success) {
@@ -257,7 +308,7 @@ export function FireEmployeeDialog({
           <span>Уволить</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px]">
+      <DialogContent className="sm:max-w-110">
         <DialogHeader>
           <DialogTitle>Увольнение сотрудника</DialogTitle>
           <DialogDescription>
@@ -265,13 +316,31 @@ export function FireEmployeeDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="py-3">
-          <label className="text-sm font-medium text-slate-700 block mb-1.5">Дата увольнения</label>
-          <Input
-            type="date"
-            value={fireDate}
-            onChange={(e) => setFireDate(e.target.value)}
-          />
+        <div className="grid gap-3 py-3 text-sm">
+          <div>
+            <label className="font-medium text-slate-700 block mb-1.5">Дата увольнения *</label>
+            <Input
+              type="date"
+              value={fireDate}
+              onChange={(e) => setFireDate(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="font-medium text-slate-700 block mb-1.5">Приказ об увольнении *</label>
+            <Select value={prikazId} onValueChange={setPrikazId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Выберите приказ об увольнении..." />
+              </SelectTrigger>
+              <SelectContent>
+                {firePrikazy.map((p) => (
+                  <SelectItem key={p.PK_prikaz} value={String(p.PK_prikaz)}>
+                    {p.name_prikaz} № {p.nomer_prikaza} от {p.date_prikaza_formatted || p.date_prikaza}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <DialogFooter>

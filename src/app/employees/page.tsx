@@ -1,4 +1,4 @@
-import { getEmployeesList, getDictionaries } from '@/lib/dal';
+import { getEmployeesList, getDictionaries, getPrikazy } from '@/lib/dal';
 
 export const dynamic = 'force-dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,9 +8,10 @@ import { AddEmployeeDialog, FireEmployeeDialog } from '@/components/employee-dia
 import { Users, Building, Briefcase } from 'lucide-react';
 
 export default async function EmployeesPage() {
-  const [employees, dicts] = await Promise.all([
+  const [employees, dicts, prikazy] = await Promise.all([
     getEmployeesList(),
     getDictionaries(),
+    getPrikazy(),
   ]);
 
   const activeEmployees = employees.filter((e) => !e.fireDate);
@@ -21,9 +22,11 @@ export default async function EmployeesPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Штатное расписание и сотрудники</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            Штатное расписание и сотрудники
+          </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Справочник персонала организации, привязка к подразделениям и графикам работы
+            Справочник персонала организации, привязка к подразделениям, приказам и графикам работы
           </p>
         </div>
         <AddEmployeeDialog
@@ -31,6 +34,7 @@ export default async function EmployeesPage() {
           positions={dicts.positions}
           schedules={dicts.schedules}
           payForms={dicts.payForms}
+          prikazy={prikazy}
         />
       </div>
 
@@ -43,7 +47,9 @@ export default async function EmployeesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">{employees.length}</div>
-            <p className="text-xs text-slate-500 mt-1">{activeEmployees.length} работают, {firedEmployees.length} уволены</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {activeEmployees.length} работают, {firedEmployees.length} уволены
+            </p>
           </CardContent>
         </Card>
 
@@ -85,6 +91,7 @@ export default async function EmployeesPage() {
                 <TableHead className="font-semibold">Должность</TableHead>
                 <TableHead className="font-semibold">График</TableHead>
                 <TableHead className="font-semibold">Принят</TableHead>
+                <TableHead className="font-semibold">Приказы</TableHead>
                 <TableHead className="font-semibold">Статус</TableHead>
                 <TableHead className="text-right font-semibold pr-6">Действие</TableHead>
               </TableRow>
@@ -112,6 +119,20 @@ export default async function EmployeesPage() {
                     <TableCell className="text-slate-600 text-xs">
                       {e.hireDate}
                     </TableCell>
+                    <TableCell className="text-xs text-slate-600 space-y-0.5">
+                      {e.prikazPriemaNomer ? (
+                        <div>
+                          Приём: <span className="font-medium text-slate-800">№ {e.prikazPriemaNomer}</span> от {e.prikazPriemaDate}
+                        </div>
+                      ) : (
+                        <div>—</div>
+                      )}
+                      {isFired && e.prikazUvolneniaNomer && (
+                        <div className="text-rose-700">
+                          Увольнение: <span className="font-medium">№ {e.prikazUvolneniaNomer}</span> от {e.prikazUvolneniaDate}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {isFired ? (
                         <Badge variant="destructive" className="text-[11px]">
@@ -125,7 +146,11 @@ export default async function EmployeesPage() {
                     </TableCell>
                     <TableCell className="text-right pr-6">
                       {!isFired ? (
-                        <FireEmployeeDialog tabelNomer={e.tabelNomer} fio={e.fio} />
+                        <FireEmployeeDialog
+                          tabelNomer={e.tabelNomer}
+                          fio={e.fio}
+                          prikazy={prikazy}
+                        />
                       ) : (
                         <span className="text-xs text-slate-400 italic">Архив</span>
                       )}

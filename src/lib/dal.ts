@@ -214,3 +214,129 @@ export async function getAuditJournal(tabelId?: number) {
     LIMIT 100
   `;
 }
+// 1. Получение приказов о приёме и увольнении
+export async function getPrikazy() {
+  return await client<
+    {
+      PK_prikaz: number;
+      name_prikaz: string;
+      nomer_prikaza: number;
+      date_prikaza: string;
+    }[]
+  >`
+    SELECT
+      "PK_prikaz",
+      "name_prikaz",
+      "nomer_prikaza",
+      to_char("date_prikaza", 'YYYY-MM-DD') AS "date_prikaza"
+    FROM "prikaz"
+    ORDER BY "PK_prikaz"
+  `;
+}
+
+// 2. Обновлённый список сотрудников с приказами приёма и увольнения
+export async function getEmployees() {
+  return await client<any[]>`
+    SELECT
+      s."PK_sotrudnik",
+      s."tabel_nomer",
+      s."fio",
+      to_char(s."date_rozdenia", 'DD.MM.YYYY') AS "date_rozdenia",
+      to_char(s."date_priema_na_rabotu", 'DD.MM.YYYY') AS "date_priema_na_rabotu",
+      to_char(s."date_uvolnenia", 'DD.MM.YYYY') AS "date_uvolnenia",
+      d."full_name_dolznost" AS "dolznost",
+      d."kratkoe_name_dolznost",
+      p."name_podrazdelenia" AS "podrazdelenie",
+      g."code_grafik",
+      g."hours_in_work_day",
+      s."PK_forma_oplati_truda",
+      pp."nomer_prikaza" AS "prikaz_priema_nomer",
+      to_char(pp."date_prikaza", 'DD.MM.YYYY') AS "prikaz_priema_date",
+      pu."nomer_prikaza" AS "prikaz_uvolnenia_nomer",
+      to_char(pu."date_prikaza", 'DD.MM.YYYY') AS "prikaz_uvolnenia_date"
+    FROM "Sotrudnik" s
+    LEFT JOIN "dolznost" d ON d."PK_dolznost" = s."PK_dolznost"
+    LEFT JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = s."PK_podrazdelenie"
+    LEFT JOIN "grafik_raboti" g ON g."PK_grafik_raboti" = s."PK_grafik_raboti"
+    LEFT JOIN "prikaz" pp ON pp."PK_prikaz" = s."PK_prikaz_priema"
+    LEFT JOIN "prikaz" pu ON pu."PK_prikaz" = s."PK_prikaz_uvolnenia"
+    ORDER BY s."tabel_nomer"
+  `;
+}
+
+// 3. Загрузка всех справочников БД для администратора
+export async function getAllDictionaries() {
+  const [
+    prikazy,
+    podrazdelenia,
+    dolznosti,
+    kategorii,
+    grafiki,
+    tipyNedeli,
+    formyOplati,
+    kodyYN,
+    priznakiOplati,
+    tipyDokumentov,
+    statusyTabel,
+    statusyPeriod,
+    roli,
+  ] = await Promise.all([
+    getPrikazy(),
+    client<any[]>`
+      SELECT p."PK_podrazdelenie", p."kod_podrazdelenia", p."name_podrazdelenia",
+             p."FK_PK_podrazdelenie",
+             parent."name_podrazdelenia" AS "parent_name"
+      FROM "podrazdelenie" p
+      LEFT JOIN "podrazdelenie" parent ON parent."PK_podrazdelenie" = p."FK_PK_podrazdelenie"
+      ORDER BY p."kod_podrazdelenia"
+    `,
+    client<any[]>`
+      SELECT d."PK_dolznost", d."full_name_dolznost", d."kratkoe_name_dolznost",
+             d."PK_kategoria_personala",
+             kp."name_kategoria_personala"
+      FROM "dolznost" d
+      LEFT JOIN "kategoria_personala" kp ON kp."PK_kategoria_personala" = d."PK_kategoria_personala"
+      ORDER BY d."PK_dolznost"
+    `,
+    client<any[]>`SELECT * FROM "kategoria_personala" ORDER BY "PK_kategoria_personala"`,
+    client<any[]>`
+      SELECT g."PK_grafik_raboti", g."code_grafik", g."hours_in_work_day",
+             g."PK_tip_rabochey_nedeli",
+             tn."name_rabochey_nedeli"
+      FROM "grafik_raboti" g
+      LEFT JOIN "tip_rabochey_nedeli" tn ON tn."PK_tip_rabochey_nedeli" = g."PK_tip_rabochey_nedeli"
+      ORDER BY g."code_grafik"
+    `,
+    client<any[]>`SELECT * FROM "tip_rabochey_nedeli" ORDER BY "PK_tip_rabochey_nedeli"`,
+    client<any[]>`SELECT * FROM "forma_oplati_truda" ORDER BY "PK_forma_oplati_truda"`,
+    client<any[]>`
+      SELECT k."PK_kod_y_n", k."code", k."full_name_code_y_n", k."primechanie",
+             k."PK_priznak_oplachivaemosti",
+             po."name_priznak_oplachivaemosti"
+      FROM "kod_y_n" k
+      LEFT JOIN "priznak_oplachivaemosti" po ON po."PK_priznak_oplachivaemosti" = k."PK_priznak_oplachivaemosti"
+      ORDER BY k."PK_kod_y_n"
+    `,
+    client<any[]>`SELECT * FROM "priznak_oplachivaemosti" ORDER BY "PK_priznak_oplachivaemosti"`,
+    client<any[]>`SELECT * FROM "document_tip" ORDER BY "PK_document_tip"`,
+    client<any[]>`SELECT * FROM "status_tabel" ORDER BY "PK_status_tabel"`,
+    client<any[]>`SELECT * FROM "status_period" ORDER BY "PK_status_period"`,
+    client<any[]>`SELECT * FROM "user_role" ORDER BY "PK_user_role"`,
+  ]);
+
+  return {
+    prikazy,
+    podrazdelenia,
+    dolznosti,
+    kategorii,
+    grafiki,
+    tipyNedeli,
+    formyOplati,
+    kodyYN,
+    priznakiOplati,
+    tipyDokumentov,
+    statusyTabel,
+    statusyPeriod,
+    roli,
+  };
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calendar, Users, ClipboardList, History } from 'lucide-react';
+import { Calendar, Users, ClipboardList, History, BookOpen} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OperatorUser } from '@/lib/dal';
 import { OperatorSwitcher } from '@/components/operator-switcher';
@@ -19,10 +19,11 @@ export function Navbar({ currentUserId, users }: NavbarProps) {
     { href: '/', label: 'Табели', icon: ClipboardList },
     { href: '/employees', label: 'Сотрудники', icon: Users },
     { href: '/audit', label: 'Журнал изменений', icon: History },
-  ];
 
+  ];
+  console.log(currentUserId, users)
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+    <header className="sticky top-0 z-40 w-full border-b bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-lg text-slate-900 tracking-tight">
@@ -51,6 +52,15 @@ export function Navbar({ currentUserId, users }: NavbarProps) {
                 </Link>
               );
             })}
+            {users.filter((usr) => usr.id == currentUserId)[0]?.role === 'Администратор' && (
+              <Link
+                href="/dictionaries"
+                className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>Справочники</span>
+              </Link>
+            )}
           </nav>
         </div>
 
