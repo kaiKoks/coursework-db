@@ -318,7 +318,13 @@ export async function getAllDictionaries() {
       ORDER BY k."PK_kod_y_n"
     `,
     client<any[]>`SELECT * FROM "priznak_oplachivaemosti" ORDER BY "PK_priznak_oplachivaemosti"`,
-    client<any[]>`SELECT * FROM "document_tip" ORDER BY "PK_document_tip"`,
+    client<any[]>`
+  SELECT dt."PK_document_tip", dt."name_tip_document", dt."PK_kod_y_n",
+         k."code" AS "tabel_code", k."full_name_code_y_n" AS "tabel_code_name"
+  FROM "document_tip" dt
+  LEFT JOIN "kod_y_n" k ON k."PK_kod_y_n" = dt."PK_kod_y_n"
+  ORDER BY dt."PK_document_tip"
+`,
     client<any[]>`SELECT * FROM "status_tabel" ORDER BY "PK_status_tabel"`,
     client<any[]>`SELECT * FROM "status_period" ORDER BY "PK_status_period"`,
     client<any[]>`SELECT * FROM "user_role" ORDER BY "PK_user_role"`,
@@ -366,4 +372,55 @@ export async function getPeriodsList() {
     LEFT JOIN "status_period" sp ON sp."PK_status_period" = pu."PK_status_period"
     ORDER BY pu."date_start_period" DESC
   `;
+}
+export async function getDocumentsOsnovania() {
+  return await client<any[]>`
+    SELECT
+      doc."PK_document_osnovanie",
+      doc."nomer_document",
+      to_char(doc."date_document", 'YYYY-MM-DD') AS "date_document",
+      to_char(doc."date_document", 'DD.MM.YYYY') AS "date_document_formatted",
+      to_char(doc."date_start_action", 'YYYY-MM-DD') AS "date_start_action",
+      to_char(doc."date_start_action", 'DD.MM.YYYY') AS "date_start_action_formatted",
+      to_char(doc."date_end_action", 'YYYY-MM-DD') AS "date_end_action",
+      to_char(doc."date_end_action", 'DD.MM.YYYY') AS "date_end_action_formatted",
+      doc."PK_document_tip",
+      dt."name_tip_document",
+      k."code" AS "tabel_code",
+      k."full_name_code_y_n" AS "tabel_code_name",
+      doc."PK_sotrudnik",
+      s."tabel_nomer",
+      s."fio",
+      p."name_podrazdelenia"
+    FROM "document_osnovanie" doc
+    JOIN "document_tip" dt ON dt."PK_document_tip" = doc."PK_document_tip"
+    LEFT JOIN "kod_y_n" k ON k."PK_kod_y_n" = dt."PK_kod_y_n"
+    JOIN "Sotrudnik" s ON s."PK_sotrudnik" = doc."PK_sotrudnik"
+    LEFT JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = s."PK_podrazdelenie"
+    ORDER BY doc."date_document" DESC, doc."PK_document_osnovanie" DESC
+  `;
+}
+
+export async function getDocumentsFormLookups() {
+  const [tips, employees] = await Promise.all([
+    client<any[]>`
+      SELECT dt."PK_document_tip", dt."name_tip_document", dt."PK_kod_y_n", k."code"
+      FROM "document_tip" dt
+      LEFT JOIN "kod_y_n" k ON k."PK_kod_y_n" = dt."PK_kod_y_n"
+      ORDER BY dt."PK_document_tip"
+    `,
+    client<any[]>`
+      SELECT
+        s."PK_sotrudnik",
+        s."tabel_nomer",
+        s."fio",
+        to_char(s."date_uvolnenia", 'YYYY-MM-DD') AS "date_uvolnenia",
+        p."name_podrazdelenia"
+      FROM "Sotrudnik" s
+      LEFT JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = s."PK_podrazdelenie"
+      ORDER BY s."tabel_nomer" ASC
+    `,
+  ]);
+
+  return { tips, employees };
 }

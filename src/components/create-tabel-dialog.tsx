@@ -67,7 +67,7 @@ export function CreateTabelDialog({ periods, departments }: CreateTabelDialogPro
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2 bg-blue-600 hover:bg-blue-700 text-white">
+        <Button size='sm' className="gap-2 bg-blue-600 hover:bg-blue-700 text-white">
           <PlusCircle className="h-4 w-4" />
           <span>Создать табель</span>
         </Button>

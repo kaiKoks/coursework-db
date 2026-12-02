@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calendar, Users, ClipboardList, History, BookOpen} from 'lucide-react';
+import { Calendar, Users, ClipboardList, History, BookOpen, File  } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OperatorUser } from '@/lib/dal';
 import { OperatorSwitcher } from '@/components/operator-switcher';
@@ -17,8 +17,11 @@ export function Navbar({ currentUserId, users }: NavbarProps) {
 
   const navItems = [
     { href: '/', label: 'Табели', icon: ClipboardList },
+    { href: '/documents', label: 'Документы', icon: File },
+
     { href: '/employees', label: 'Сотрудники', icon: Users },
     { href: '/audit', label: 'Журнал изменений', icon: History },
+
 
   ];
   console.log(currentUserId, users)

@@ -126,8 +126,18 @@ export async function closeTabelAction(tabelId: number, userId?: number): Promis
 export async function createTabelAction(periodId: number, podrazdelenieId: number): Promise<ActionResult> {
   try {
     const res = await client`SELECT create_tabel(${periodId}::int, ${podrazdelenieId}::int) as id;`;
+    const tabelId = res[0]?.id;
+
+    if (tabelId) {
+      await client`SELECT public.fill_tabel_from_documents(${tabelId}::int, true)`;
+    }
+
     revalidatePath('/');
-    return { success: true, message: `Табель успешно создан (ID: ${res[0]?.id})`, data: res[0]?.id };
+    return {
+      success: true,
+      message: `Табель №${tabelId} создан и заполнен (явки по умолчанию + документы-основания)`,
+      data: tabelId,
+    };
   } catch (err: any) {
     return { success: false, error: err.message || 'Не удалось создать табель' };
   }
@@ -580,22 +590,28 @@ export async function deletePriznakOplatiAction(id: number) {
 }
 
 // --- 9. Типы документов (document_tip) ---
-export async function saveDocumentTipAction(data: { id?: number; name: string }) {
+export async function saveDocumentTipAction(data: {
+  id?: number;
+  name: string;
+  kodYNId?: number | null;
+}) {
   try {
     await ensureAdmin();
     if (data.id) {
       await client`
         UPDATE "document_tip"
-           SET "name_tip_document" = ${data.name}
+           SET "name_tip_document" = ${data.name},
+               "PK_kod_y_n" = ${data.kodYNId ?? null}
          WHERE "PK_document_tip" = ${data.id}
       `;
     } else {
       await client`
-        INSERT INTO "document_tip" ("name_tip_document")
-        VALUES (${data.name})
+        INSERT INTO "document_tip" ("name_tip_document", "PK_kod_y_n")
+        VALUES (${data.name}, ${data.kodYNId ?? null})
       `;
     }
     revalidateDictPaths();
+    revalidatePath('/documents');
     return { success: true, message: data.id ? 'Тип документа обновлён' : 'Тип документа добавлен' };
   } catch (err: any) {
     return { success: false, error: formatDbError(err, 'Ошибка сохранения типа документа') };
@@ -835,5 +851,181 @@ export async function updatePeriodStatusAction(periodId: number, statusId: numbe
     return { success: true, message: 'Статус периода учёта обновлён' };
   } catch (err: any) {
     return { success: false, error: formatDbError(err, 'Ошибка при изменении статуса периода') };
+  }
+}
+// Автоматический пересчёт открытых табелей ("Формируется") при изменении документов сотрудника
+async function syncOpenTabelsForEmployee(
+  sotrudnikId: number,
+  dateStart: string,
+  dateEnd: string
+) {
+  const openTabels = await client<{ PK_tabel: number }[]>`
+    SELECT t."PK_tabel"
+    FROM "tabel" t
+    JOIN "Sotrudnik" s ON s."PK_podrazdelenie" = t."PK_podrazdelenie"
+    JOIN "status_tabel" st ON st."PK_status_tabel" = t."PK_status_tabel"
+    JOIN "period_tabel_uchet" pu ON pu."PK_period_tabel_uchet" = t."PK_period_tabel_uchet"
+    WHERE s."PK_sotrudnik" = ${sotrudnikId}
+      AND st."name_status_period" = 'Формируется'
+      AND pu."date_start_period" <= ${dateEnd}::date
+      AND pu."date_end_period" >= ${dateStart}::date
+  `;
+
+  for (const row of openTabels) {
+    await client`SELECT public.fill_tabel_from_documents(${row.PK_tabel}, true)`;
+  }
+}
+
+export async function saveDocumentOsnovanieAction(data: {
+  id?: number;
+  nomerDocument: number;
+  dateDocument: string;
+  dateStartAction: string;
+  dateEndAction: string;
+  documentTipId: number;
+  sotrudnikId: number;
+}) {
+  try {
+    const session = await verifySession();
+    if (!session) {
+      return { success: false, error: 'Необходима авторизация' };
+    }
+
+    if (data.dateStartAction > data.dateEndAction) {
+      return {
+        success: false,
+        error: 'Дата начала действия документа не может быть позже даты окончания',
+      };
+    }
+
+    if (data.id) {
+      const [prev] = await client<any[]>`
+        SELECT "PK_sotrudnik",
+               to_char("date_start_action", 'YYYY-MM-DD') AS "start",
+               to_char("date_end_action", 'YYYY-MM-DD') AS "end"
+        FROM "document_osnovanie"
+        WHERE "PK_document_osnovanie" = ${data.id}
+      `;
+
+      await client`
+        UPDATE "document_osnovanie"
+           SET "nomer_document" = ${data.nomerDocument},
+               "date_document" = ${data.dateDocument}::date,
+               "date_start_action" = ${data.dateStartAction}::date,
+               "date_end_action" = ${data.dateEndAction}::date,
+               "PK_document_tip" = ${data.documentTipId},
+               "PK_sotrudnik" = ${data.sotrudnikId}
+         WHERE "PK_document_osnovanie" = ${data.id}
+      `;
+
+      if (prev) {
+        await syncOpenTabelsForEmployee(prev.PK_sotrudnik, prev.start, prev.end);
+      }
+    } else {
+      await client`
+        INSERT INTO "document_osnovanie" (
+          "nomer_document",
+          "date_document",
+          "date_start_action",
+          "date_end_action",
+          "PK_document_tip",
+          "PK_sotrudnik"
+        )
+        VALUES (
+          ${data.nomerDocument},
+          ${data.dateDocument}::date,
+          ${data.dateStartAction}::date,
+          ${data.dateEndAction}::date,
+          ${data.documentTipId},
+          ${data.sotrudnikId}
+        )
+      `;
+    }
+
+    await syncOpenTabelsForEmployee(
+      data.sotrudnikId,
+      data.dateStartAction,
+      data.dateEndAction
+    );
+
+    revalidatePath('/documents');
+    revalidatePath('/');
+    return {
+      success: true,
+      message: data.id
+        ? 'Документ обновлён, открытые табели пересчитаны'
+        : 'Документ добавлен и учтён в открытых табелях',
+    };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка сохранения документа') };
+  }
+}
+
+export async function deleteDocumentOsnovanieAction(id: number) {
+  try {
+    const session = await verifySession();
+    if (!session) {
+      return { success: false, error: 'Необходима авторизация' };
+    }
+
+    const [doc] = await client<any[]>`
+      SELECT "PK_sotrudnik",
+             to_char("date_start_action", 'YYYY-MM-DD') AS "start",
+             to_char("date_end_action", 'YYYY-MM-DD') AS "end"
+      FROM "document_osnovanie"
+      WHERE "PK_document_osnovanie" = ${id}
+    `;
+
+    await client`DELETE FROM "document_osnovanie" WHERE "PK_document_osnovanie" = ${id}`;
+
+    if (doc) {
+      await syncOpenTabelsForEmployee(doc.PK_sotrudnik, doc.start, doc.end);
+    }
+
+    revalidatePath('/documents');
+    revalidatePath('/');
+    return { success: true, message: 'Документ удалён, открытые табели обновлены' };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка удаления документа') };
+  }
+}
+
+export async function refillTabelFromDocsAction(tabelId: number) {
+  try {
+    const session = await verifySession();
+    if (!session) {
+      return { success: false, error: 'Необходима авторизация' };
+    }
+
+    const [tabelInfo] = await client<any[]>`
+      SELECT st."name_status_period" AS "tabel_status",
+             sp."name_status_period" AS "period_status"
+      FROM "tabel" t
+      JOIN "status_tabel" st ON st."PK_status_tabel" = t."PK_status_tabel"
+      JOIN "period_tabel_uchet" pu ON pu."PK_period_tabel_uchet" = t."PK_period_tabel_uchet"
+      JOIN "status_period" sp ON sp."PK_status_period" = pu."PK_status_period"
+      WHERE t."PK_tabel" = ${tabelId}
+    `;
+
+    if (!tabelInfo) {
+      return { success: false, error: 'Табель не найден' };
+    }
+    if (tabelInfo.period_status === 'Закрыт') {
+      return { success: false, error: 'Период учёта закрыт для изменений' };
+    }
+    if (tabelInfo.tabel_status !== 'Формируется') {
+      return {
+        success: false,
+        error: `Перезаполнение доступно только для табеля в статусе «Формируется»`,
+      };
+    }
+
+    await client`SELECT public.fill_tabel_from_documents(${tabelId}::int, true)`;
+
+    revalidatePath(`/tabel/${tabelId}`);
+    revalidatePath('/');
+    return { success: true, message: 'Табель перезаполнен по документам-основаниям' };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка перезаполнения табеля') };
   }
 }
