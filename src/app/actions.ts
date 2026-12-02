@@ -715,3 +715,125 @@ export async function deleteUserRoleAction(id: number) {
     return { success: false, error: formatDbError(err, 'Ошибка удаления роли') };
   }
 }
+
+// --- Приказы (create / delete) ---
+export async function createPrikazAction(data: {
+  namePrikaz: string;
+  nomerPrikaza: number;
+  datePrikaza: string;
+}) {
+  try {
+    await ensureAdmin();
+    await client`
+      INSERT INTO "prikaz" ("name_prikaz", "nomer_prikaza", "date_prikaza")
+      VALUES (${data.namePrikaz}, ${data.nomerPrikaza}, ${data.datePrikaza}::date)
+    `;
+    revalidateDictPaths();
+    return { success: true, message: 'Приказ добавлен' };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка при добавлении приказа') };
+  }
+}
+
+export async function deletePrikazAction(id: number) {
+  try {
+    await ensureAdmin();
+    await client`DELETE FROM "prikaz" WHERE "PK_prikaz" = ${id}`;
+    revalidateDictPaths();
+    return { success: true, message: 'Приказ удалён' };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка при удалении приказа') };
+  }
+}
+
+// --- Периоды учёта (period_ucheta) ---
+const MONTHS_RU = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+];
+
+function formatMonthAndYear(dateStr: string): string {
+  const [yearStr, monthStr] = dateStr.split('-');
+  const monthName = MONTHS_RU[Number(monthStr) - 1] || monthStr;
+  return `${monthName} ${yearStr}`;
+}
+
+export async function createPeriodUchetaAction(data: {
+  monthAndYear?: string;
+  dateStartPeriod: string;
+  dateEndPeriod: string;
+  statusId?: number;
+}) {
+  try {
+    const session = await verifySession();
+    if (!session) {
+      return { success: false, error: 'Необходима авторизация' };
+    }
+
+    if (data.dateStartPeriod > data.dateEndPeriod) {
+      return { success: false, error: 'Дата начала периода не может быть позже даты окончания' };
+    }
+
+    const existing = await client`
+      SELECT "PK_period_tabel_uchet"
+      FROM "period_tabel_uchet"
+      WHERE "date_start_period" = ${data.dateStartPeriod}::date
+        AND "date_end_period" = ${data.dateEndPeriod}::date
+      LIMIT 1
+    `;
+    if (existing.length > 0) {
+      return { success: false, error: 'Такой период учёта уже существует' };
+    }
+
+    let targetStatusId = data.statusId;
+    if (!targetStatusId) {
+      const [openStatus] = await client<{ PK_status_period: number }[]>`
+        SELECT "PK_status_period"
+        FROM "status_period"
+        WHERE "name_status_period" = 'Открыт'
+        LIMIT 1
+      `;
+      targetStatusId = openStatus?.PK_status_period ?? 1;
+    }
+
+    const monthAndYear =
+      data.monthAndYear?.trim() || formatMonthAndYear(data.dateStartPeriod);
+
+    await client`
+      INSERT INTO "period_tabel_uchet" (
+        "month_and_year",
+        "date_start_period",
+        "date_end_period",
+        "PK_status_period"
+      )
+      VALUES (
+        ${monthAndYear},
+        ${data.dateStartPeriod}::date,
+        ${data.dateEndPeriod}::date,
+        ${targetStatusId}
+      )
+    `;
+
+    revalidatePath('/');
+    revalidatePath('/dictionaries');
+    return { success: true, message: `Период учёта «${monthAndYear}» добавлен` };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка при создании периода учёта') };
+  }
+}
+
+export async function updatePeriodStatusAction(periodId: number, statusId: number) {
+  try {
+    await ensureAdmin();
+    await client`
+      UPDATE "period_tabel_uchet"
+         SET "PK_status_period" = ${statusId}
+       WHERE "PK_period_tabel_uchet" = ${periodId}
+    `;
+    revalidatePath('/');
+    revalidatePath('/dictionaries');
+    return { success: true, message: 'Статус периода учёта обновлён' };
+  } catch (err: any) {
+    return { success: false, error: formatDbError(err, 'Ошибка при изменении статуса периода') };
+  }
+}

@@ -340,3 +340,30 @@ export async function getAllDictionaries() {
     roli,
   };
 }
+export async function getPeriodsList() {
+  return await client<
+    {
+      PK_period_tabel_uchet: number;
+      month_and_year: string;
+      date_start_period: string;
+      date_end_period: string;
+      date_start_period_formatted: string;
+      date_end_period_formatted: string;
+      PK_status_period: number;
+      name_status_period: string;
+    }[]
+  >`
+    SELECT
+      pu."PK_period_tabel_uchet",
+      pu."month_and_year",
+      to_char(pu."date_start_period", 'YYYY-MM-DD') AS "date_start_period",
+      to_char(pu."date_end_period", 'YYYY-MM-DD') AS "date_end_period",
+      to_char(pu."date_start_period", 'DD.MM.YYYY') AS "date_start_period_formatted",
+      to_char(pu."date_end_period", 'DD.MM.YYYY') AS "date_end_period_formatted",
+      pu."PK_status_period",
+      sp."name_status_period"
+    FROM "period_tabel_uchet" pu
+    LEFT JOIN "status_period" sp ON sp."PK_status_period" = pu."PK_status_period"
+    ORDER BY pu."date_start_period" DESC
+  `;
+}

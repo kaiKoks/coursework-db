@@ -61,7 +61,12 @@ import {
   deleteStatusPeriodAction,
   saveUserRoleAction,
   deleteUserRoleAction,
+  createPrikazAction,
+  deletePrikazAction,
+  updatePeriodStatusAction,
 } from '@/app/actions';
+import { AddPeriodDialog } from '@/components/period-dialog';
+
 
 type TabKey = 'org' | 'time' | 'docs' | 'system';
 
@@ -169,6 +174,15 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
             description: String(data.description || ''),
           })
         );
+      case 'prikaz':
+        return runAction(
+          createPrikazAction({
+            namePrikaz: String(data.namePrikaz || 'Приказ о приёме на работу'),
+            nomerPrikaza: Number(data.nomerPrikaza),
+            datePrikaza: String(data.datePrikaza || ''),
+          })
+        );
+
     }
   };
 
@@ -191,11 +205,10 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${active
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
             >
               <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
@@ -725,10 +738,24 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
         <div className="space-y-6">
           {/* Приказы (только редактирование номера и даты по триггеру trgf_prikaz) */}
           <Card className="border-slate-200 shadow-sm bg-white">
-            <CardHeader className="px-6 py-4 border-b border-slate-100">
+            <CardHeader className="px-6 py-4 border-b border-slate-100 flex flex-row items-center justify-between">
               <CardTitle className="text-base font-semibold text-slate-800">
                 Приказы о приёме и увольнении (prikaz)
               </CardTitle>
+              <Button
+                size="sm"
+                className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() =>
+                  openModal('prikaz', 'create', {
+                    namePrikaz: 'Приказ о приёме на работу',
+                    nomerPrikaza: '',
+                    datePrikaza: new Date().toISOString().split('T')[0],
+                  })
+                }
+              >
+                <Plus className="h-4 w-4" />
+                <span>Добавить приказ</span>
+              </Button>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -738,49 +765,133 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                     <TableHead>Вид приказа</TableHead>
                     <TableHead className="w-40">Номер приказа</TableHead>
                     <TableHead className="w-48">Дата приказа</TableHead>
-                    <TableHead className="w-36 text-right pr-6">Действие</TableHead>
+                    <TableHead className="w-44 text-right pr-6">Действия</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {dicts.prikazy.map((pr: any) => (
-                    <TableRow key={pr.PK_prikaz}>
-                      <TableCell className="font-mono text-xs text-slate-500">{pr.PK_prikaz}</TableCell>
-                      <TableCell className="font-medium text-slate-900">{pr.name_prikaz}</TableCell>
-                      <TableCell colSpan={3}>
-                        <form
-                          action={async (fd) => {
-                            await runAction(updatePrikazAction(fd));
-                          }}
-                          className="flex items-center gap-3 justify-between pr-4"
-                        >
-                          <input type="hidden" name="pkPrikaz" value={pr.PK_prikaz} />
-                          <Input
-                            type="number"
-                            name="nomerPrikaza"
-                            min={1}
-                            defaultValue={pr.nomer_prikaza}
-                            required
-                            className="w-32 h-9"
-                          />
-                          <Input
-                            type="date"
-                            name="datePrikaza"
-                            defaultValue={pr.date_prikaza}
-                            required
-                            className="w-40 h-9"
-                          />
-                          <Button type="submit" size="sm" variant="outline" className="gap-1.5">
-                            <Save className="h-3.5 w-3.5" />
-                            <span>Сохранить</span>
-                          </Button>
-                        </form>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {dicts.prikazy.map((pr: any) => {
+                    const isBase = pr.PK_prikaz === 1 || pr.PK_prikaz === 2;
+                    return (
+                      <TableRow key={pr.PK_prikaz}>
+                        <TableCell className="font-mono text-xs text-slate-500">{pr.PK_prikaz}</TableCell>
+                        <TableCell className="font-medium text-slate-900">{pr.name_prikaz}</TableCell>
+                        <TableCell colSpan={3}>
+                          <div className="flex items-center gap-2 justify-between pr-4">
+                            <form
+                              action={async (fd) => {
+                                await runAction(updatePrikazAction(fd));
+                              }}
+                              className="flex items-center gap-3 flex-1 justify-between"
+                            >
+                              <input type="hidden" name="pkPrikaz" value={pr.PK_prikaz} />
+                              <Input
+                                type="number"
+                                name="nomerPrikaza"
+                                min={1}
+                                defaultValue={pr.nomer_prikaza}
+                                required
+                                className="w-32 h-9"
+                              />
+                              <Input
+                                type="date"
+                                name="datePrikaza"
+                                defaultValue={pr.date_prikaza}
+                                required
+                                className="w-40 h-9"
+                              />
+                              <Button type="submit" size="sm" variant="outline" className="gap-1.5">
+                                <Save className="h-3.5 w-3.5" />
+                                <span>Сохранить</span>
+                              </Button>
+                            </form>
+
+                            {!isBase ? (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 text-rose-600 hover:bg-rose-50"
+                                onClick={() => runAction(deletePrikazAction(pr.PK_prikaz))}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            ) : (
+                              <span
+                                title="Базовый шаблон защищён от удаления"
+                                className="inline-flex items-center px-2 text-slate-400"
+                              >
+                                <Lock className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
+
+          {/* Периоды учёта (period_ucheta) */}
+          {dicts.periody && (
+            <Card className="border-slate-200 shadow-sm bg-white">
+              <CardHeader className="px-6 py-4 border-b border-slate-100 flex flex-row items-center justify-between">
+                <CardTitle className="text-base font-semibold text-slate-800">
+                  Периоды учёта рабочего времени (period_ucheta)
+                </CardTitle>
+                <AddPeriodDialog statuses={dicts.statusyPeriod} />
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader className="bg-slate-50/80">
+                    <TableRow>
+                      <TableHead className="w-16">ID</TableHead>
+                      <TableHead>Дата начала</TableHead>
+                      <TableHead>Дата окончания</TableHead>
+                      <TableHead className="w-56">Статус периода</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {dicts.periody.map((per: any) => (
+                      <TableRow key={per.PK_period_ucheta}>
+                        <TableCell className="font-mono text-xs text-slate-500">
+                          {per.PK_period_ucheta}
+                        </TableCell>
+                        <TableCell className="font-medium text-sm">
+                          {per.date_nachala_formatted}
+                        </TableCell>
+                        <TableCell className="font-medium text-sm">
+                          {per.date_okonchania_formatted}
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={String(per.PK_status_period)}
+                            onValueChange={(val) =>
+                              runAction(updatePeriodStatusAction(per.PK_period_ucheta, Number(val)))
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {dicts.statusyPeriod.map((st: any) => (
+                                <SelectItem
+                                  key={st.PK_status_period}
+                                  value={String(st.PK_status_period)}
+                                >
+                                  {st.name_status_period}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Типы документов-оснований */}
           <Card className="border-slate-200 shadow-sm bg-white">
@@ -1051,7 +1162,7 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
 
       {/* ==================== МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ ==================== */}
       <Dialog open={!!modal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="sm:max-w-[460px]">
+        <DialogContent className="sm:max-w-115">
           <DialogHeader>
             <DialogTitle>
               {modal?.mode === 'create' ? 'Добавление записи в справочник' : 'Редактирование записи'}
@@ -1258,18 +1369,63 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                   </div>
                 </>
               )}
+              {modal.type === 'prikaz' && (
+                <>
+                  <div className="grid gap-1.5">
+                    <label className="font-medium text-slate-700">Вид приказа *</label>
+                    <Select
+                      value={modal.data.namePrikaz}
+                      onValueChange={(val) => setModal({ ...modal, data: { ...modal.data, namePrikaz: val } })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Выберите вид приказа..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Приказ о приёме на работу">Приказ о приёме на работу</SelectItem>
+                        <SelectItem value="Приказ об увольнении">Приказ об увольнении</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <label className="font-medium text-slate-700">Номер приказа *</label>
+                      <Input
+                        type="number"
+                        min={1}
+                        placeholder="Например, 15"
+                        value={modal.data.nomerPrikaza}
+                        onChange={(e) =>
+                          setModal({ ...modal, data: { ...modal.data, nomerPrikaza: e.target.value } })
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <label className="font-medium text-slate-700">Дата приказа *</label>
+                      <Input
+                        type="date"
+                        value={modal.data.datePrikaza}
+                        onChange={(e) =>
+                          setModal({ ...modal, data: { ...modal.data, datePrikaza: e.target.value } })
+                        }
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+
 
               {['kategoria', 'tip_nedeli', 'priznak_oplati', 'document_tip', 'status_tabel', 'status_period'].includes(
                 modal.type
               ) && (
-                <div className="grid gap-1.5">
-                  <label className="font-medium text-slate-700">Наименование *</label>
-                  <Input
-                    value={modal.data.name}
-                    onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
-                  />
-                </div>
-              )}
+                  <div className="grid gap-1.5">
+                    <label className="font-medium text-slate-700">Наименование *</label>
+                    <Input
+                      value={modal.data.name}
+                      onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
+                    />
+                  </div>
+                )}
             </div>
           )}
 

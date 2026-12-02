@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CreateTabelDialog } from '@/components/create-tabel-dialog';
 import { Calendar, FileSpreadsheet, Building2, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
+import { AddPeriodDialog } from '@/components/period-dialog';
 
 function getStatusBadge(status: string) {
   switch (status) {
@@ -38,14 +39,19 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header and Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-start   gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Табельный учёт рабочего времени</h1>
           <p className="text-sm text-slate-500 mt-1">
             Унифицированная форма № Т-13 (ОКУД 0301008)
           </p>
         </div>
-        <CreateTabelDialog periods={dicts.periods} departments={dicts.departments} />
+        <div className='ml-auto flex gap-4 items-center'>
+          <CreateTabelDialog periods={dicts.periods} departments={dicts.departments} />
+          <AddPeriodDialog />
+        </div>
+
+
       </div>
 
       {/* Summary Stat Cards */}

@@ -64,7 +64,7 @@ export function OperatorSwitcher({ currentUserId, users }: OperatorSwitcherProps
               {currentUser?.role}
             </Badge>
           </div>
-          <p className="text-[10px] text-slate-500 truncate max-w-[160px]">
+          <p className="text-[10px] text-slate-500 truncate max-w-40">
             {currentUser?.fio || currentUser?.department || 'Системный оператор'}
           </p>
         </div>
