@@ -65,6 +65,20 @@ export async function getTabelsList(): Promise<TabelListItem[]> {
 }
 
 export async function getTabelDetails(tabelId: number) {
+  const [check] = await client<{ total_cnt: number; null_cnt: number; status: string }[]>`
+    SELECT
+      (SELECT COUNT(*)::int FROM "otmetka_tabel" WHERE "PK_tabel" = ${tabelId}) AS "total_cnt",
+      (SELECT COUNT(*)::int FROM "otmetka_tabel" WHERE "PK_tabel" = ${tabelId} AND "PK_kod_y_n" IS NULL) AS "null_cnt",
+      st."name_status_period" AS "status"
+    FROM "tabel" t
+    JOIN "status_tabel" st ON st."PK_status_tabel" = t."PK_status_tabel"
+    WHERE t."PK_tabel" = ${tabelId}
+  `;
+
+  if (check && check.status === 'Формируется' && (check.total_cnt === 0 || check.null_cnt > 0)) {
+    await client`SELECT public.fill_tabel_from_documents(${tabelId}::int, true)`;
+  }
+
   const [headerRows, matrixRows] = await Promise.all([
     client<TabelHeader[]>`SELECT * FROM get_tabel_t13_header(${tabelId})`,
     client<TabelRow[]>`SELECT * FROM get_tabel_t13(${tabelId})`,
@@ -75,7 +89,6 @@ export async function getTabelDetails(tabelId: number) {
     rows: matrixRows,
   };
 }
-
 export async function getCodesList() {
   return await client<any[]>`
     SELECT 
