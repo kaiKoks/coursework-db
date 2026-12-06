@@ -64,6 +64,7 @@ import {
   createPrikazAction,
   deletePrikazAction,
   updatePeriodStatusAction,
+  saveSystemUserAction,
 } from '@/app/actions';
 import { AddPeriodDialog } from '@/components/period-dialog';
 import { AssignHeadDialog } from '@/components/assign-head-dialog';
@@ -146,6 +147,16 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
             tipNedeliId: data.tipNedeliId && data.tipNedeliId !== 'none' ? Number(data.tipNedeliId) : null,
           })
         );
+      case 'user_system':
+        return runAction(
+          saveSystemUserAction({
+            userId: id,
+            login: String(data.login || ''),
+            password: data.password ? String(data.password) : undefined,
+            roleId: Number(data.roleId),
+            sotrudnikId: data.sotrudnikId && data.sotrudnikId !== 'none' ? Number(data.sotrudnikId) : null,
+          })
+        );
       case 'tip_nedeli':
         return runAction(saveTipNedeliAction({ id, name: String(data.name || '') }));
       case 'kod_yn':
@@ -204,11 +215,10 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-              }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${active
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
             >
               <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
@@ -880,12 +890,12 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
             </CardContent>
           </Card>
 
-          {/* Периоды учёта (period_ucheta) */}
+          {/* Периоды учёта (period_tabel_uchet) */}
           {dicts.periody && (
             <Card className="border-slate-200 shadow-sm bg-white">
               <CardHeader className="px-6 py-4 border-b border-slate-100 flex flex-row items-center justify-between">
                 <CardTitle className="text-base font-semibold text-slate-800">
-                  Периоды учёта рабочего времени (period_ucheta)
+                  Периоды учёта рабочего времени (period_tabel_uchet)
                 </CardTitle>
                 <AddPeriodDialog statuses={dicts.statusyPeriod} />
               </CardHeader>
@@ -894,6 +904,7 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                   <TableHeader className="bg-slate-50/80">
                     <TableRow>
                       <TableHead className="w-16">ID</TableHead>
+                      <TableHead>Период</TableHead>
                       <TableHead>Дата начала</TableHead>
                       <TableHead>Дата окончания</TableHead>
                       <TableHead className="w-56">Статус периода</TableHead>
@@ -901,21 +912,24 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                   </TableHeader>
                   <TableBody>
                     {dicts.periody.map((per: any) => (
-                      <TableRow key={per.PK_period_ucheta}>
+                      <TableRow key={per.PK_period_tabel_uchet}>
                         <TableCell className="font-mono text-xs text-slate-500">
-                          {per.PK_period_ucheta}
+                          {per.PK_period_tabel_uchet}
                         </TableCell>
                         <TableCell className="font-medium text-sm">
-                          {per.date_nachala_formatted}
+                          {per.month_and_year}
                         </TableCell>
-                        <TableCell className="font-medium text-sm">
-                          {per.date_okonchania_formatted}
+                        <TableCell className="text-sm text-slate-600">
+                          {per.date_start_formatted}
+                        </TableCell>
+                        <TableCell className="text-sm text-slate-600">
+                          {per.date_end_formatted}
                         </TableCell>
                         <TableCell>
                           <Select
                             value={String(per.PK_status_period)}
                             onValueChange={(val) =>
-                              runAction(updatePeriodStatusAction(per.PK_period_ucheta, Number(val)))
+                              runAction(updatePeriodStatusAction(per.PK_period_tabel_uchet, Number(val)))
                             }
                           >
                             <SelectTrigger className="h-8 text-xs">
@@ -940,7 +954,6 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               </CardContent>
             </Card>
           )}
-
           {/* Типы документов-оснований */}
           <Card className="border-slate-200 shadow-sm bg-white">
             <CardHeader className="px-6 py-4 border-b border-slate-100 flex flex-row items-center justify-between">
@@ -1465,14 +1478,14 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               {['kategoria', 'tip_nedeli', 'priznak_oplati', 'document_tip', 'status_tabel', 'status_period'].includes(
                 modal.type
               ) && (
-                <div className="grid gap-1.5">
-                  <label className="font-medium text-slate-700">Наименование *</label>
-                  <Input
-                    value={modal.data.name}
-                    onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
-                  />
-                </div>
-              )}
+                  <div className="grid gap-1.5">
+                    <label className="font-medium text-slate-700">Наименование *</label>
+                    <Input
+                      value={modal.data.name}
+                      onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
+                    />
+                  </div>
+                )}
             </div>
           )}
 

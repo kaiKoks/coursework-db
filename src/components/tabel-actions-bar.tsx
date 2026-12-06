@@ -193,7 +193,7 @@ export function TabelActionsBar({
 
       {/* Модальное окно причины отклонения табеля */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent className="sm:max-w-110">
           <DialogHeader>
             <DialogTitle>Отклонение табеля</DialogTitle>
             <DialogDescription>

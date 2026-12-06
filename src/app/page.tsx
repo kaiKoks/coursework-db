@@ -18,7 +18,7 @@ function getStatusBadge(status: string) {
       return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">{status}</Badge>;
     case 'Утверждён':
       return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">{status}</Badge>;
-    case 'В бухгалтерии':
+    case 'Передан в бухгалтерию':
       return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-100">{status}</Badge>;
     case 'Закрыт':
       return <Badge className="bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-100">{status}</Badge>;

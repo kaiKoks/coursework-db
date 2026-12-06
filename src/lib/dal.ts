@@ -114,25 +114,32 @@ export async function getCodesList() {
 }
 
 export async function getEmployeesList() {
-  return await client<any[]>`
-    SELECT 
-      s."PK_sotrudnik" as id,
-      s."tabel_nomer" as "tabelNomer",
+  const rows = await client<any[]>`
+    SELECT
+      s."PK_sotrudnik" AS "id",
+      s."tabel_nomer" AS "tabelNomer",
       s."fio",
-      to_char(s."date_rozdenia", 'YYYY-MM-DD') as "birthDate",
-      to_char(s."date_priema_na_rabotu", 'YYYY-MM-DD') as "hireDate",
-      to_char(s."date_uvolnenia", 'YYYY-MM-DD') as "fireDate",
-      d."full_name_dolznost" as "dolznost",
-      p."name_podrazdelenia" as "podrazdelenie",
-      g."hours_in_work_day" as "hoursInWorkDay",
-      tn."name_rabochey_nedeli" as "workWeekType"
+      to_char(s."date_of_birth", 'DD.MM.YYYY') AS "birthDate",
+      to_char(s."date_priema", 'DD.MM.YYYY') AS "hireDate",
+      to_char(s."date_uvolnenia", 'DD.MM.YYYY') AS "fireDate",
+      p."name_podrazdelenia" AS "podrazdelenie",
+      d."full_name_dolznost" AS "dolznost",
+      tn."name_rabochey_nedeli" AS "workWeekType",
+      g."hours_in_work_day" AS "hoursInWorkDay",
+      pp."nomer_prikaza" AS "prikazPriemaNomer",
+      to_char(pp."date_prikaza", 'DD.MM.YYYY') AS "prikazPriemaDate",
+      pu."nomer_prikaza" AS "prikazUvolneniaNomer",
+      to_char(pu."date_prikaza", 'DD.MM.YYYY') AS "prikazUvolneniaDate"
     FROM "Sotrudnik" s
-    LEFT JOIN "dolznost" d ON s."PK_dolznost" = d."PK_dolznost"
-    LEFT JOIN "podrazdelenie" p ON s."PK_podrazdelenie" = p."PK_podrazdelenie"
-    LEFT JOIN "grafik_raboti" g ON s."PK_grafik_raboti" = g."PK_grafik_raboti"
-    LEFT JOIN "tip_rabochey_nedeli" tn ON g."PK_tip_rabochey_nedeli" = tn."PK_tip_rabochey_nedeli"
+    LEFT JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = s."PK_podrazdelenie"
+    LEFT JOIN "dolznost" d ON d."PK_dolznost" = s."PK_dolznost"
+    LEFT JOIN "grafik_raboti" g ON g."PK_grafik_raboti" = s."PK_grafik_raboti"
+    LEFT JOIN "tip_rabochey_nedeli" tn ON tn."PK_tip_rabochey_nedeli" = g."PK_tip_rabochey_nedeli"
+    LEFT JOIN "prikaz" pp ON pp."PK_prikaz" = s."PK_prikaz_priema"
+    LEFT JOIN "prikaz" pu ON pu."PK_prikaz" = s."PK_prikaz_uvolnenia"
     ORDER BY s."tabel_nomer" ASC
   `;
+  return rows;
 }
 
 export interface OperatorUser {
@@ -307,6 +314,7 @@ export async function getAllDictionaries() {
     roli,
     sotrudniki,
     polzovateli,
+    periody
   ] = await Promise.all([
     getPrikazy(),
     client<any[]>`
@@ -398,6 +406,18 @@ export async function getAllDictionaries() {
       LEFT JOIN "Sotrudnik" s ON s."PK_sotrudnik" = u."PK_sotrudnik"
       ORDER BY u."PK_user_system" ASC
     `,
+    client<any[]>`
+      SELECT
+        pu."PK_period_tabel_uchet",
+        pu."month_and_year",
+        to_char(pu."date_start_period", 'DD.MM.YYYY') AS "date_start_formatted",
+        to_char(pu."date_end_period", 'DD.MM.YYYY') AS "date_end_formatted",
+        pu."PK_status_period",
+        sp."name_status_period"
+      FROM "period_tabel_uchet" pu
+      LEFT JOIN "status_period" sp ON sp."PK_status_period" = pu."PK_status_period"
+      ORDER BY pu."date_start_period" DESC
+    `,
   ]);
 
   return {
@@ -416,6 +436,7 @@ export async function getAllDictionaries() {
     roli,
     sotrudniki,
     polzovateli,
+    periody,
   };
 }
 

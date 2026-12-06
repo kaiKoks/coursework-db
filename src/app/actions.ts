@@ -21,8 +21,8 @@ export async function getActiveUserId(): Promise<number> {
   }
 
   const session = await verifySession();
-  if (session?.id) {
-    return Number(session.id);
+  if (session?.userId) {
+    return Number(session.userId);
   }
 
   throw new Error('Пользователь не авторизован. Войдите в систему заново.');
@@ -139,7 +139,10 @@ export async function closeTabelAction(tabelId: number, userId?: number): Promis
 
 export async function createTabelAction(periodId: number, podrazdelenieId: number): Promise<ActionResult> {
   try {
-    const res = await client`SELECT create_tabel(${periodId}::int, ${podrazdelenieId}::int) as id;`;
+    const activeUserId = await getActiveUserId();
+    const res = await client`
+      SELECT create_tabel(${periodId}::int, ${podrazdelenieId}::int, ${activeUserId}::int) as id;
+    `;
     const tabelId = res[0]?.id;
 
     if (tabelId) {
@@ -298,8 +301,9 @@ export async function loginAction(login: string, password: string): Promise<Acti
 
     await createSession(user);
 
+    const activeId = (user as any).userId ?? (user as any).id;
     const cookieStore = await cookies();
-    cookieStore.set('operator_id', String(user.id), {
+    cookieStore.set('operator_id', String(activeId), {
       path: '/',
       maxAge: 60 * 60 * 24 * 30,
       sameSite: 'lax',
@@ -310,13 +314,12 @@ export async function loginAction(login: string, password: string): Promise<Acti
     return {
       success: true,
       message: `Вход выполнен (${user.login})`,
-      data: { id: user.id, login: user.login, role: user.role },
+      data: { id: activeId, login: user.login, role: user.role },
     };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Ошибка при входе в систему' };
   }
 }
-
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete('session');

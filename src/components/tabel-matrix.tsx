@@ -34,6 +34,7 @@ interface TabelMatrixProps {
   codes: { id: number; code: string; name: string }[];
 }
 
+
 export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }: TabelMatrixProps) {
   const router = useRouter();
 
@@ -72,7 +73,14 @@ export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }
     // Construct exact date YYYY-MM-DD
     const baseDate = new Date(startDate);
     baseDate.setDate(day);
-    const dateStr = baseDate.toISOString().split('T')[0];
+
+    function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+    const dateStr = formatLocalDate(baseDate)
 
     setSelectedCode(currentCode || 'Я');
     setSelectedHours(currentCode === 'Я' ? '8' : currentCode === 'В' ? '0' : '8');
@@ -154,19 +162,19 @@ export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }
         <table className="w-full text-xs text-center border-collapse">
           <thead>
             <tr className="bg-slate-100 text-slate-700 border-b border-slate-300">
-              <th className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left font-semibold border-r border-slate-300 w-12 min-w-[48px]">№ таб.</th>
-              <th className="sticky left-12 z-20 bg-slate-100 px-3 py-2 text-left font-semibold border-r border-slate-300 w-52 min-w-[210px]">ФИО сотрудника</th>
-              <th className="px-2 py-2 font-semibold border-r border-slate-300 w-12 min-w-[44px]">Оплата</th>
+              <th className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left font-semibold border-r border-slate-300 w-12 min-w-12">№ таб.</th>
+              <th className="sticky left-12 z-20 bg-slate-100 px-3 py-2 text-left font-semibold border-r border-slate-300 w-52 min-w-52.5">ФИО сотрудника</th>
+              <th className="px-2 py-2 font-semibold border-r border-slate-300 w-12 min-w-11">Оплата</th>
 
               {/* Days Columns */}
               {daysArray.map((day) => (
-                <th key={day} className="px-1 py-1.5 font-semibold border-r border-slate-200 w-8 min-w-[32px]">
+                <th key={day} className="px-1 py-1.5 font-semibold border-r border-slate-200 w-8 min-w-8">
                   {day}
                 </th>
               ))}
 
-              <th className="px-2 py-2 font-semibold border-l border-slate-300 bg-slate-100 w-16 min-w-[60px]">Дней</th>
-              <th className="px-2 py-2 font-semibold border-l border-slate-300 bg-slate-100 w-16 min-w-[60px]">Часов</th>
+              <th className="px-2 py-2 font-semibold border-l border-slate-300 bg-slate-100 w-16 min-w-15">Дней</th>
+              <th className="px-2 py-2 font-semibold border-l border-slate-300 bg-slate-100 w-16 min-w-15">Часов</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
@@ -175,7 +183,7 @@ export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }
                 <td className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-mono text-slate-600 border-r border-slate-300">
                   {row.tabel_nomer}
                 </td>
-                <td className="sticky left-12 z-10 bg-white px-3 py-2 text-left font-medium text-slate-900 border-r border-slate-300 truncate max-w-[210px]" title={row.fio}>
+                <td className="sticky left-12 z-10 bg-white px-3 py-2 text-left font-medium text-slate-900 border-r border-slate-300 truncate max-w-52.5" title={row.fio}>
                   {row.fio}
                 </td>
                 <td className="px-1 py-2 text-slate-500 border-r border-slate-200">
@@ -216,7 +224,7 @@ export function TabelMatrix({ tabelId, rows, startDate, endDate, status, codes }
 
       {/* Edit Otmetka Dialog */}
       <Dialog open={!!editingCell} onOpenChange={(open) => !open && setEditingCell(null)}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent className="sm:max-w-100">
           <DialogHeader>
             <DialogTitle>Отметка в табеле</DialogTitle>
             <DialogDescription>
