@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { verifyCredentials, createSession, verifySession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
- interface ActionResult<T = any> {
+
+interface ActionResult<T = any> {
   success: boolean;
   message?: string;
   error?: string;
@@ -15,7 +16,16 @@ import { redirect } from 'next/navigation';
 export async function getActiveUserId(): Promise<number> {
   const cookieStore = await cookies();
   const val = cookieStore.get('operator_id')?.value;
-  return val ? Number(val) : 2; // По умолчанию: Табельщик (ID 2)
+  if (val && !Number.isNaN(Number(val))) {
+    return Number(val);
+  }
+
+  const session = await verifySession();
+  if (session?.id) {
+    return Number(session.id);
+  }
+
+  throw new Error('Пользователь не авторизован. Войдите в систему заново.');
 }
 
 export async function switchOperatorAction(userId: number): Promise<ActionResult> {
@@ -23,7 +33,7 @@ export async function switchOperatorAction(userId: number): Promise<ActionResult
     const cookieStore = await cookies();
     cookieStore.set('operator_id', String(userId), {
       path: '/',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
+      maxAge: 60 * 60 * 24 * 30,
       sameSite: 'lax',
     });
     revalidatePath('/', 'layout');
@@ -43,7 +53,7 @@ export async function setOtmetkaAction(params: {
   prichina?: string;
 }): Promise<ActionResult> {
   try {
-    const activeUserId = params.userId || await getActiveUserId();
+    const activeUserId = params.userId ?? (await getActiveUserId());
     const { tabelId, tabelNomer, date, code, hours = null, prichina = 'Правка оператора' } = params;
     const res = await client`
       SELECT set_otmetka(
@@ -77,7 +87,7 @@ export async function submitTabelAction(tabelId: number): Promise<ActionResult> 
 
 export async function approveTabelAction(tabelId: number, userId?: number): Promise<ActionResult> {
   try {
-    const activeUserId = userId || await getActiveUserId();
+    const activeUserId = userId ?? (await getActiveUserId());
     const res = await client`SELECT approve_tabel(${tabelId}::int, ${activeUserId}::int) as status;`;
     revalidatePath('/');
     revalidatePath(`/tabel/${tabelId}`);
@@ -87,9 +97,13 @@ export async function approveTabelAction(tabelId: number, userId?: number): Prom
   }
 }
 
-export async function rejectTabelAction(tabelId: number, userId?: number, reason: string = 'Требуется доработка'): Promise<ActionResult> {
+export async function rejectTabelAction(
+  tabelId: number,
+  userId?: number,
+  reason: string = 'Требуется доработка'
+): Promise<ActionResult> {
   try {
-    const activeUserId = userId || await getActiveUserId();
+    const activeUserId = userId ?? (await getActiveUserId());
     const res = await client`SELECT reject_tabel(${tabelId}::int, ${activeUserId}::int, ${reason}::text) as status;`;
     revalidatePath('/');
     revalidatePath(`/tabel/${tabelId}`);
@@ -101,7 +115,7 @@ export async function rejectTabelAction(tabelId: number, userId?: number, reason
 
 export async function sendToAccountingAction(tabelId: number, userId?: number): Promise<ActionResult> {
   try {
-    const activeUserId = userId || await getActiveUserId();
+    const activeUserId = userId ?? (await getActiveUserId());
     const res = await client`SELECT send_tabel_to_accounting(${tabelId}::int, ${activeUserId}::int) as status;`;
     revalidatePath('/');
     revalidatePath(`/tabel/${tabelId}`);
@@ -113,7 +127,7 @@ export async function sendToAccountingAction(tabelId: number, userId?: number): 
 
 export async function closeTabelAction(tabelId: number, userId?: number): Promise<ActionResult> {
   try {
-    const activeUserId = userId || await getActiveUserId();
+    const activeUserId = userId ?? (await getActiveUserId());
     const res = await client`SELECT close_tabel(${tabelId}::int, ${activeUserId}::int) as status;`;
     revalidatePath('/');
     revalidatePath(`/tabel/${tabelId}`);
@@ -260,6 +274,14 @@ export async function loginAction(login: string, password: string): Promise<Acti
     }
 
     await createSession(user);
+
+    const cookieStore = await cookies();
+    cookieStore.set('operator_id', String(user.id), {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+      sameSite: 'lax',
+    });
+
     revalidatePath('/', 'layout');
 
     return {
@@ -271,6 +293,7 @@ export async function loginAction(login: string, password: string): Promise<Acti
     return { success: false, error: err?.message || 'Ошибка при входе в систему' };
   }
 }
+
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete('session');
@@ -278,6 +301,7 @@ export async function logoutAction(): Promise<void> {
   revalidatePath('/', 'layout');
   redirect('/login');
 }
+
 async function ensureAdmin() {
   const session = await verifySession();
   if (!session || session.role !== 'Администратор') {
@@ -295,6 +319,7 @@ function formatDbError(err: any, fallback: string): string {
 function revalidateDictPaths() {
   revalidatePath('/dictionaries');
   revalidatePath('/employees');
+  revalidatePath('/tabel/[id]', 'page');
   revalidatePath('/');
 }
 
@@ -853,6 +878,7 @@ export async function updatePeriodStatusAction(periodId: number, statusId: numbe
     return { success: false, error: formatDbError(err, 'Ошибка при изменении статуса периода') };
   }
 }
+
 // Автоматический пересчёт открытых табелей ("Формируется") при изменении документов сотрудника
 async function syncOpenTabelsForEmployee(
   sotrudnikId: number,
@@ -1029,6 +1055,7 @@ export async function refillTabelFromDocsAction(tabelId: number) {
     return { success: false, error: formatDbError(err, 'Ошибка перезаполнения табеля') };
   }
 }
+
 // --- Назначение руководителя подразделения + аккаунт в системе ---
 export async function assignDepartmentHeadAction(data: {
   podrazdelenieId: number;
