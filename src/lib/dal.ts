@@ -119,7 +119,6 @@ export async function getEmployeesList() {
       s."PK_sotrudnik" AS "id",
       s."tabel_nomer" AS "tabelNomer",
       s."fio",
-      to_char(s."date_of_birth", 'DD.MM.YYYY') AS "birthDate",
       to_char(s."date_priema", 'DD.MM.YYYY') AS "hireDate",
       to_char(s."date_uvolnenia", 'DD.MM.YYYY') AS "fireDate",
       p."name_podrazdelenia" AS "podrazdelenie",
