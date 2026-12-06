@@ -79,13 +79,25 @@ export async function getTabelDetails(tabelId: number) {
     await client`SELECT public.fill_tabel_from_documents(${tabelId}::int, true)`;
   }
 
-  const [headerRows, matrixRows] = await Promise.all([
+  const [headerRows, matrixRows, headRows] = await Promise.all([
     client<TabelHeader[]>`SELECT * FROM get_tabel_t13_header(${tabelId})`,
     client<TabelRow[]>`SELECT * FROM get_tabel_t13(${tabelId})`,
+    client<{ rukovoditel_fio: string | null }[]>`
+      SELECT ruk."fio" AS "rukovoditel_fio"
+      FROM "tabel" t
+      JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = t."PK_podrazdelenie"
+      LEFT JOIN "Sotrudnik" ruk ON ruk."PK_sotrudnik" = p."PK_rukovoditel"
+      WHERE t."PK_tabel" = ${tabelId}
+    `,
   ]);
 
+  const header = headerRows[0] || null;
+  if (header && headRows[0]?.rukovoditel_fio) {
+    header.rukovoditel = headRows[0].rukovoditel_fio;
+  }
+
   return {
-    header: headerRows[0] || null,
+    header,
     rows: matrixRows,
   };
 }
@@ -293,15 +305,29 @@ export async function getAllDictionaries() {
     statusyTabel,
     statusyPeriod,
     roli,
+    sotrudniki,
+    polzovateli,
   ] = await Promise.all([
     getPrikazy(),
     client<any[]>`
-      SELECT p."PK_podrazdelenie", p."kod_podrazdelenia", p."name_podrazdelenia",
-             p."FK_PK_podrazdelenie",
-             parent."name_podrazdelenia" AS "parent_name"
+      SELECT
+        p."PK_podrazdelenie",
+        p."kod_podrazdelenia",
+        p."name_podrazdelenia",
+        p."FK_PK_podrazdelenie",
+        parent."name_podrazdelenia" AS "parent_name",
+        p."PK_rukovoditel",
+        ruk."fio" AS "rukovoditel_fio",
+        ruk."tabel_nomer" AS "rukovoditel_tabel_nomer",
+        u."PK_user_system" AS "rukovoditel_user_id",
+        u."login" AS "rukovoditel_login",
+        ur."name_role" AS "rukovoditel_role"
       FROM "podrazdelenie" p
       LEFT JOIN "podrazdelenie" parent ON parent."PK_podrazdelenie" = p."FK_PK_podrazdelenie"
-      ORDER BY p."kod_podrazdelenia"
+      LEFT JOIN "Sotrudnik" ruk ON ruk."PK_sotrudnik" = p."PK_rukovoditel"
+      LEFT JOIN "user_system" u ON u."PK_sotrudnik" = ruk."PK_sotrudnik"
+      LEFT JOIN "user_role" ur ON ur."PK_user_role" = u."PK_user_role"
+      ORDER BY p."kod_podrazdelenia" ASC
     `,
     client<any[]>`
       SELECT d."PK_dolznost", d."full_name_dolznost", d."kratkoe_name_dolznost",
@@ -332,15 +358,46 @@ export async function getAllDictionaries() {
     `,
     client<any[]>`SELECT * FROM "priznak_oplachivaemosti" ORDER BY "PK_priznak_oplachivaemosti"`,
     client<any[]>`
-  SELECT dt."PK_document_tip", dt."name_tip_document", dt."PK_kod_y_n",
-         k."code" AS "tabel_code", k."full_name_code_y_n" AS "tabel_code_name"
-  FROM "document_tip" dt
-  LEFT JOIN "kod_y_n" k ON k."PK_kod_y_n" = dt."PK_kod_y_n"
-  ORDER BY dt."PK_document_tip"
-`,
+      SELECT dt."PK_document_tip", dt."name_tip_document", dt."PK_kod_y_n",
+             k."code" AS "tabel_code", k."full_name_code_y_n" AS "tabel_code_name"
+      FROM "document_tip" dt
+      LEFT JOIN "kod_y_n" k ON k."PK_kod_y_n" = dt."PK_kod_y_n"
+      ORDER BY dt."PK_document_tip"
+    `,
     client<any[]>`SELECT * FROM "status_tabel" ORDER BY "PK_status_tabel"`,
     client<any[]>`SELECT * FROM "status_period" ORDER BY "PK_status_period"`,
     client<any[]>`SELECT * FROM "user_role" ORDER BY "PK_user_role"`,
+    client<any[]>`
+      SELECT
+        s."PK_sotrudnik",
+        s."tabel_nomer",
+        s."fio",
+        s."PK_podrazdelenie",
+        p."name_podrazdelenia",
+        u."PK_user_system",
+        u."login",
+        ur."name_role" AS "role_name"
+      FROM "Sotrudnik" s
+      LEFT JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = s."PK_podrazdelenie"
+      LEFT JOIN "user_system" u ON u."PK_sotrudnik" = s."PK_sotrudnik"
+      LEFT JOIN "user_role" ur ON ur."PK_user_role" = u."PK_user_role"
+      WHERE s."date_uvolnenia" IS NULL
+      ORDER BY s."fio" ASC
+    `,
+    client<any[]>`
+      SELECT
+        u."PK_user_system",
+        u."login",
+        u."PK_user_role",
+        ur."name_role",
+        u."PK_sotrudnik",
+        s."fio",
+        s."tabel_nomer"
+      FROM "user_system" u
+      LEFT JOIN "user_role" ur ON ur."PK_user_role" = u."PK_user_role"
+      LEFT JOIN "Sotrudnik" s ON s."PK_sotrudnik" = u."PK_sotrudnik"
+      ORDER BY u."PK_user_system" ASC
+    `,
   ]);
 
   return {
@@ -357,8 +414,11 @@ export async function getAllDictionaries() {
     statusyTabel,
     statusyPeriod,
     roli,
+    sotrudniki,
+    polzovateli,
   };
 }
+
 export async function getPeriodsList() {
   return await client<
     {

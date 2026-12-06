@@ -1029,3 +1029,88 @@ export async function refillTabelFromDocsAction(tabelId: number) {
     return { success: false, error: formatDbError(err, 'Ошибка перезаполнения табеля') };
   }
 }
+// --- Назначение руководителя подразделения + аккаунт в системе ---
+export async function assignDepartmentHeadAction(data: {
+  podrazdelenieId: number;
+  sotrudnikId: number | null;
+  moveToDepartment?: boolean;
+  createOrUpdateAccount?: boolean;
+  login?: string;
+  password?: string;
+}) {
+  try {
+    await ensureAdmin();
+
+    await client`
+      SELECT public.assign_department_head(
+        p_podrazdelenie_id := ${data.podrazdelenieId}::int,
+        p_sotrudnik_id := ${data.sotrudnikId}::int,
+        p_move_to_department := ${data.moveToDepartment ?? true}::boolean,
+        p_create_or_update_account := ${data.createOrUpdateAccount ?? false}::boolean,
+        p_login := ${data.login?.trim() || null}::text,
+        p_password := ${data.password?.trim() || null}::text
+      )
+    `;
+
+    revalidateDictPaths();
+    return {
+      success: true,
+      message: data.sotrudnikId
+        ? 'Руководитель подразделения назначен'
+        : 'Руководитель снят с подразделения',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: formatDbError(err, 'Ошибка назначения руководителя подразделения'),
+    };
+  }
+}
+
+// --- Управление аккаунтами пользователей (user_system) ---
+export async function saveSystemUserAction(data: {
+  userId?: number | null;
+  login: string;
+  password?: string;
+  roleId: number;
+  sotrudnikId: number | null;
+}) {
+  try {
+    await ensureAdmin();
+
+    await client`
+      SELECT public.save_system_user(
+        p_user_id := ${data.userId ?? null}::int,
+        p_login := ${data.login.trim()}::text,
+        p_password := ${data.password?.trim() || null}::text,
+        p_role_id := ${data.roleId}::int,
+        p_sotrudnik_id := ${data.sotrudnikId}::int
+      )
+    `;
+
+    revalidateDictPaths();
+    return {
+      success: true,
+      message: data.userId ? 'Учётная запись обновлена' : 'Учётная запись создана',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: formatDbError(err, 'Ошибка сохранения учётной записи'),
+    };
+  }
+}
+
+export async function deleteSystemUserAction(userId: number) {
+  try {
+    await ensureAdmin();
+    await client`DELETE FROM "user_system" WHERE "PK_user_system" = ${userId}`;
+    revalidateDictPaths();
+    return { success: true, message: 'Учётная запись удалена' };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: formatDbError(err, 'Ошибка удаления учётной записи'),
+    };
+  }
+}

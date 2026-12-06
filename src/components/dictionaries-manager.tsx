@@ -66,7 +66,7 @@ import {
   updatePeriodStatusAction,
 } from '@/app/actions';
 import { AddPeriodDialog } from '@/components/period-dialog';
-
+import { AssignHeadDialog } from '@/components/assign-head-dialog';
 
 type TabKey = 'org' | 'time' | 'docs' | 'system';
 
@@ -182,7 +182,6 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
             datePrikaza: String(data.datePrikaza || ''),
           })
         );
-
     }
   };
 
@@ -205,10 +204,11 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${active
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                active
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
             >
               <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
@@ -237,45 +237,93 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
               <Table>
                 <TableHeader className="bg-slate-50/80">
                   <TableRow>
-                    <TableHead className="w-24">Код</TableHead>
+                    <TableHead className="w-20">Код</TableHead>
                     <TableHead>Наименование</TableHead>
                     <TableHead>Вышестоящее</TableHead>
-                    <TableHead className="w-28 text-right pr-6">Действия</TableHead>
+                    <TableHead>Руководитель</TableHead>
+                    <TableHead>Аккаунт</TableHead>
+                    <TableHead className="w-52 text-right pr-6">Действия</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {dicts.podrazdelenia.map((row: any) => (
-                    <TableRow key={row.PK_podrazdelenie}>
-                      <TableCell className="font-mono text-xs font-semibold">{row.kod_podrazdelenia}</TableCell>
-                      <TableCell className="font-medium text-sm">{row.name_podrazdelenia}</TableCell>
-                      <TableCell className="text-xs text-slate-500">{row.parent_name || '—'}</TableCell>
-                      <TableCell className="text-right pr-6 space-x-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-slate-600"
-                          onClick={() =>
-                            openModal('podrazdelenie', 'edit', {
-                              id: row.PK_podrazdelenie,
-                              kod: row.kod_podrazdelenia,
-                              name: row.name_podrazdelenia,
-                              parentId: row.FK_PK_podrazdelenie ? String(row.FK_PK_podrazdelenie) : 'none',
-                            })
-                          }
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-rose-600 hover:bg-rose-50"
-                          onClick={() => runAction(deletePodrazdelenieAction(row.PK_podrazdelenie))}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                  {dicts.podrazdelenia.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-slate-400 py-6 text-sm">
+                        Подразделения не найдены
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    dicts.podrazdelenia.map((row: any) => (
+                      <TableRow key={row.PK_podrazdelenie}>
+                        <TableCell className="font-mono text-xs font-semibold">{row.kod_podrazdelenia}</TableCell>
+                        <TableCell className="font-medium text-sm">{row.name_podrazdelenia}</TableCell>
+                        <TableCell className="text-xs text-slate-500">{row.parent_name || '—'}</TableCell>
+
+                        {/* Руководитель подразделения */}
+                        <TableCell>
+                          {row.rukovoditel_fio ? (
+                            <div>
+                              <div className="font-medium text-sm text-slate-900">{row.rukovoditel_fio}</div>
+                              <div className="text-xs text-slate-500">таб. №{row.rukovoditel_tabel_nomer}</div>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">Не назначен</span>
+                          )}
+                        </TableCell>
+
+                        {/* Учётная запись руководителя */}
+                        <TableCell>
+                          {row.rukovoditel_login ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-mono text-xs font-medium text-emerald-700">
+                                {row.rukovoditel_login}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {row.rukovoditel_role || 'Руководитель подразделения'}
+                              </span>
+                            </div>
+                          ) : row.rukovoditel_fio ? (
+                            <span className="text-xs text-amber-600">Нет аккаунта</span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </TableCell>
+
+                        {/* Действия */}
+                        <TableCell className="text-right pr-6">
+                          <div className="flex items-center justify-end gap-1">
+                            <AssignHeadDialog
+                              podrazdelenie={row}
+                              employees={dicts.sotrudniki || []}
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-slate-600"
+                              onClick={() =>
+                                openModal('podrazdelenie', 'edit', {
+                                  id: row.PK_podrazdelenie,
+                                  kod: row.kod_podrazdelenia,
+                                  name: row.name_podrazdelenia,
+                                  parentId: row.FK_PK_podrazdelenie ? String(row.FK_PK_podrazdelenie) : 'none',
+                                })
+                              }
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-rose-600 hover:bg-rose-50"
+                              onClick={() => runAction(deletePodrazdelenieAction(row.PK_podrazdelenie))}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -1369,6 +1417,7 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                   </div>
                 </>
               )}
+
               {modal.type === 'prikaz' && (
                 <>
                   <div className="grid gap-1.5">
@@ -1413,19 +1462,17 @@ export function DictionariesManager({ dicts }: { dicts: any }) {
                 </>
               )}
 
-
-
               {['kategoria', 'tip_nedeli', 'priznak_oplati', 'document_tip', 'status_tabel', 'status_period'].includes(
                 modal.type
               ) && (
-                  <div className="grid gap-1.5">
-                    <label className="font-medium text-slate-700">Наименование *</label>
-                    <Input
-                      value={modal.data.name}
-                      onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
-                    />
-                  </div>
-                )}
+                <div className="grid gap-1.5">
+                  <label className="font-medium text-slate-700">Наименование *</label>
+                  <Input
+                    value={modal.data.name}
+                    onChange={(e) => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })}
+                  />
+                </div>
+              )}
             </div>
           )}
 
