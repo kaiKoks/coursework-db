@@ -112,14 +112,14 @@ export async function getCodesList() {
     ORDER BY "code"
   `;
 }
-
 export async function getEmployeesList() {
   const rows = await client<any[]>`
     SELECT
       s."PK_sotrudnik" AS "id",
       s."tabel_nomer" AS "tabelNomer",
       s."fio",
-      to_char(s."date_priema", 'DD.MM.YYYY') AS "hireDate",
+      to_char(s."date_rozdenia", 'DD.MM.YYYY') AS "birthDate",
+      to_char(s."date_priema_na_rabotu", 'DD.MM.YYYY') AS "hireDate",
       to_char(s."date_uvolnenia", 'DD.MM.YYYY') AS "fireDate",
       p."name_podrazdelenia" AS "podrazdelenie",
       d."full_name_dolznost" AS "dolznost",
@@ -140,7 +140,6 @@ export async function getEmployeesList() {
   `;
   return rows;
 }
-
 export interface OperatorUser {
   id: number;
   login: string;
