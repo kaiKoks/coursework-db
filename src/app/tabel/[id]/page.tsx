@@ -56,6 +56,7 @@ export default async function TabelPage({ params }: TabelPageProps) {
   const status = header.status_tabel;
   const isAdmin = currentOperator?.role === 'Администратор';
   const isHeadRole = currentOperator?.role === 'Руководитель подразделения';
+  const isTabelshik = currentOperator?.role === 'Табельщик';
 
   // Является ли текущий пользователь руководителем именно ЭТОГО подразделения
   const isHeadOfThisDept =
@@ -64,15 +65,16 @@ export default async function TabelPage({ params }: TabelPageProps) {
       ? currentOperator?.sotrudnikId === tabelMeta.rukovoditelId
       : currentOperator?.podrazdelenieId === tabelMeta?.podrazdelenieId);
 
-  // 1. Передать на утверждение — ТОЛЬКО руководитель своего подразделения (админу скрыто)
-  const canSubmit = status === 'Формируется' && isHeadOfThisDept;
+  // 1. Передать на утверждение — администратор, табельщик или руководитель этого подразделения
+  const canSubmit = status === 'Формируется' && (isAdmin || isTabelshik || isHeadOfThisDept);
 
-  // 2. Утвердить / Отклонить — руководитель этого подразделения или администратор
-  const canApproveOrReject = status === 'На утверждении' && (isHeadOfThisDept || isAdmin);
+  // 2. Утвердить / Отклонить — администратор или руководитель этого подразделения
+  const canApproveOrReject = status === 'На утверждении' && (isAdmin || isHeadOfThisDept);
 
-  // 3. Передать в бухгалтерию
+  // 3. Передать в бухгалтерию — администратор, табельщик, руководитель этого подразделения или бухгалтер
   const canSendToAccounting =
-    status === 'Утверждён' && (isAdmin || isHeadOfThisDept || currentOperator?.role === 'Бухгалтер');
+    status === 'Утверждён' &&
+    (isAdmin || isTabelshik || isHeadOfThisDept || currentOperator?.role === 'Бухгалтер');
 
   // 4. Закрыть табель — ТОЛЬКО администратор при статусе «Передан в бухгалтерию»
   const canClose = status === 'Передан в бухгалтерию' && isAdmin;
