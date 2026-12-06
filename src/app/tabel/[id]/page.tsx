@@ -1,23 +1,48 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTabelDetails, getCodesList } from '@/lib/dal';
-
-export const dynamic = 'force-dynamic';
 import { TabelActionsBar } from '@/components/tabel-actions-bar';
 import { TabelMatrix } from '@/components/tabel-matrix';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, History, Building, User, Calendar } from 'lucide-react';
+import { getActiveUserId } from '@/app/actions';
+import { client } from '@/db';
+
+export const dynamic = 'force-dynamic';
 
 interface TabelPageProps {
   params: Promise<{ id: string }>;
 }
 
 export default async function TabelPage({ params }: TabelPageProps) {
+  const activeUserId = await getActiveUserId();
+
   const { id } = await params;
   const tabelId = Number(id);
   if (isNaN(tabelId)) {
     notFound();
   }
+
+  const [currentOperator] = await client<any[]>`
+    SELECT
+      u."PK_user_system",
+      ur."name_role" AS "role",
+      u."PK_sotrudnik" AS "sotrudnikId",
+      s."PK_podrazdelenie" AS "podrazdelenieId"
+    FROM "user_system" u
+    JOIN "user_role" ur ON ur."PK_user_role" = u."PK_user_role"
+    LEFT JOIN "Sotrudnik" s ON s."PK_sotrudnik" = u."PK_sotrudnik"
+    WHERE u."PK_user_system" = ${activeUserId}
+  `;
+
+  const [tabelMeta] = await client<any[]>`
+    SELECT
+      t."PK_podrazdelenie" AS "podrazdelenieId",
+      p."PK_rukovoditel" AS "rukovoditelId"
+    FROM "tabel" t
+    JOIN "podrazdelenie" p ON p."PK_podrazdelenie" = t."PK_podrazdelenie"
+    WHERE t."PK_tabel" = ${tabelId}
+  `;
 
   const [{ header, rows }, codes] = await Promise.all([
     getTabelDetails(tabelId),
@@ -27,6 +52,30 @@ export default async function TabelPage({ params }: TabelPageProps) {
   if (!header) {
     notFound();
   }
+
+  const status = header.status_tabel;
+  const isAdmin = currentOperator?.role === 'Администратор';
+  const isHeadRole = currentOperator?.role === 'Руководитель подразделения';
+
+  // Является ли текущий пользователь руководителем именно ЭТОГО подразделения
+  const isHeadOfThisDept =
+    isHeadRole &&
+    (tabelMeta?.rukovoditelId
+      ? currentOperator?.sotrudnikId === tabelMeta.rukovoditelId
+      : currentOperator?.podrazdelenieId === tabelMeta?.podrazdelenieId);
+
+  // 1. Передать на утверждение — ТОЛЬКО руководитель своего подразделения (админу скрыто)
+  const canSubmit = status === 'Формируется' && isHeadOfThisDept;
+
+  // 2. Утвердить / Отклонить — руководитель этого подразделения или администратор
+  const canApproveOrReject = status === 'На утверждении' && (isHeadOfThisDept || isAdmin);
+
+  // 3. Передать в бухгалтерию
+  const canSendToAccounting =
+    status === 'Утверждён' && (isAdmin || isHeadOfThisDept || currentOperator?.role === 'Бухгалтер');
+
+  // 4. Закрыть табель — ТОЛЬКО администратор при статусе «Передан в бухгалтерию»
+  const canClose = status === 'Передан в бухгалтерию' && isAdmin;
 
   return (
     <div className="space-y-6">
@@ -46,14 +95,18 @@ export default async function TabelPage({ params }: TabelPageProps) {
         </Link>
       </div>
 
-    {/* Official Form Header (Form T-13 style) */}
+      {/* Official Form Header (Form T-13 style) */}
       <div className="bg-white p-6 print:p-3 rounded-xl print:rounded-none border border-slate-200 print:border-slate-400 shadow-sm print:shadow-none space-y-4 print:space-y-2">
         <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start sm:justify-between print:justify-between gap-4 print:gap-2 border-b border-slate-100 print:border-slate-300 pb-4 print:pb-2">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 print:text-black">Форма по ОКУД 0301008</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 print:text-black">
+                Форма по ОКУД 0301008
+              </span>
               <span className="text-slate-300">•</span>
-              <span className="text-xs text-slate-500 print:text-slate-700">Унифицированная форма № Т-13</span>
+              <span className="text-xs text-slate-500 print:text-slate-700">
+                Унифицированная форма № Т-13
+              </span>
             </div>
             <h1 className="text-2xl print:text-base font-bold text-slate-900 mt-1 print:mt-0.5">
               Табель учета рабочего времени № {header.nomer_tabel}
@@ -100,8 +153,17 @@ export default async function TabelPage({ params }: TabelPageProps) {
           </div>
         </div>
       </div>
+
       {/* Action / Lifecycle Toolbar */}
-      <TabelActionsBar tabelId={tabelId} status={header.status_tabel} />
+      <TabelActionsBar
+        tabelId={tabelId}
+        status={header.status_tabel}
+        userId={activeUserId}
+        canSubmit={canSubmit}
+        canApproveOrReject={canApproveOrReject}
+        canSendToAccounting={canSendToAccounting}
+        canClose={canClose}
+      />
 
       {/* Main Interactive Matrix */}
       <TabelMatrix

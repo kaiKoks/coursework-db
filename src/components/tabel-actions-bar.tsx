@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -11,187 +14,216 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Send, 
-  CheckCheck, 
-  XCircle, 
-  FileCheck2, 
-  Archive, 
-  Printer, 
-  Loader2 
+import {
+  Send,
+  CheckCircle2,
+  XCircle,
+  FileSpreadsheet,
+  Lock,
+  Printer,
+  RefreshCw,
+  Loader2,
 } from 'lucide-react';
-import { 
-  submitTabelAction, 
-  approveTabelAction, 
-  rejectTabelAction, 
-  sendToAccountingAction, 
-  closeTabelAction 
+import {
+  submitTabelAction,
+  approveTabelAction,
+  rejectTabelAction,
+  sendToAccountingAction,
+  closeTabelAction,
+  refillTabelFromDocsAction,
 } from '@/app/actions';
-import { toast } from 'sonner';
 
 interface TabelActionsBarProps {
   tabelId: number;
   status: string;
+  userId?: number;
+  canSubmit?: boolean;
+  canApproveOrReject?: boolean;
+  canSendToAccounting?: boolean;
+  canClose?: boolean;
 }
 
-export function TabelActionsBar({ tabelId, status }: TabelActionsBarProps) {
+const STATUS_STYLES: Record<string, string> = {
+  'Формируется': 'bg-amber-50 text-amber-700 border-amber-200',
+  'На утверждении': 'bg-blue-50 text-blue-700 border-blue-200',
+  'Утверждён': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  'Передан в бухгалтерию': 'bg-purple-50 text-purple-700 border-purple-200',
+  'Закрыт': 'bg-slate-100 text-slate-700 border-slate-300',
+};
+
+export function TabelActionsBar({
+  tabelId,
+  status,
+  userId,
+  canSubmit = false,
+  canApproveOrReject = false,
+  canSendToAccounting = false,
+  canClose = false,
+}: TabelActionsBarProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
 
-  const handleAction = async (actionFn: () => Promise<any>, successMsg?: string) => {
+  const runAction = async (
+    action: () => Promise<{ success: boolean; message?: string; error?: string }>
+  ) => {
     setLoading(true);
     try {
-      const res = await actionFn();
+      const res = await action();
       if (res.success) {
-        toast.success(res.message || successMsg || 'Успешно обновлено');
-        router.refresh();
-      } else {
-        toast.error(res.error || 'Ошибка при выполнении действия');
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Произошла ошибка');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleReject = async () => {
-    if (!rejectReason.trim()) {
-      toast.error('Укажите причину возврата на доработку');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await rejectTabelAction(tabelId, undefined, rejectReason);
-      if (res.success) {
-        toast.success(res.message);
+        toast.success(res.message || 'Статус табеля обновлён');
         setRejectOpen(false);
         setRejectReason('');
         router.refresh();
       } else {
-        toast.error(res.error || 'Ошибка отклонения табеля');
+        toast.error(res.error || 'Ошибка выполнения операции');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Произошла ошибка');
+    } catch (e: any) {
+      toast.error(e?.message || 'Непредвиденная ошибка');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Текущий статус:</span>
-        <Badge className="text-xs px-2.5 py-1 font-semibold">{status}</Badge>
-      </div>
+    <>
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-slate-500">Статус табеля:</span>
+          <Badge variant="outline" className={`font-medium ${STATUS_STYLES[status] || ''}`}>
+            {status}
+          </Badge>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {status === 'Формируется' && (
-          <Button
-            size="sm"
-            onClick={() => handleAction(() => submitTabelAction(tabelId))}
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
-          >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-            Отправить на утверждение
-          </Button>
-        )}
-
-        {status === 'На утверждении' && (
-          <>
+        <div className="flex flex-wrap items-center gap-2">
+          {status === 'Формируется' && (
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setRejectOpen(true)}
               disabled={loading}
-              className="text-rose-600 border-rose-300 hover:bg-rose-50 gap-1.5"
+              onClick={() => runAction(() => refillTabelFromDocsAction(tabelId))}
+              className="gap-1.5"
             >
-              <XCircle className="h-3.5 w-3.5" />
-              Вернуть на доработку
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Обновить по документам</span>
             </Button>
+          )}
+
+          {canSubmit && (
             <Button
               size="sm"
-              onClick={() => handleAction(() => approveTabelAction(tabelId))}
               disabled={loading}
-              className="bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
+              onClick={() => runAction(() => submitTabelAction(tabelId, userId))}
+              className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
             >
-              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}
-              Утвердить табель
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              <span>Передать на утверждение</span>
             </Button>
-          </>
-        )}
+          )}
 
-        {status === 'Утверждён' && (
+          {canApproveOrReject && (
+            <>
+              <Button
+                size="sm"
+                disabled={loading}
+                onClick={() => runAction(() => approveTabelAction(tabelId, userId))}
+                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                {loading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+                <span>Утвердить</span>
+              </Button>
+
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={loading}
+                onClick={() => setRejectOpen(true)}
+                className="gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50"
+              >
+                <XCircle className="h-3.5 w-3.5" />
+                <span>Отклонить</span>
+              </Button>
+            </>
+          )}
+
+          {canSendToAccounting && (
+            <Button
+              size="sm"
+              disabled={loading}
+              onClick={() => runAction(() => sendToAccountingAction(tabelId, userId))}
+              className="gap-1.5 bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              {loading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+              )}
+              <span>Передать в бухгалтерию</span>
+            </Button>
+          )}
+
+          {canClose && (
+            <Button
+              size="sm"
+              disabled={loading}
+              onClick={() => runAction(() => closeTabelAction(tabelId, userId))}
+              className="gap-1.5 bg-slate-900 hover:bg-slate-800 text-white"
+            >
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
+              <span>Закрыть табель</span>
+            </Button>
+          )}
+
           <Button
             size="sm"
-            onClick={() => handleAction(() => sendToAccountingAction(tabelId))}
-            disabled={loading}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+            variant="outline"
+            onClick={() => window.print()}
+            className="gap-1.5 text-slate-600"
           >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileCheck2 className="h-3.5 w-3.5" />}
-            Передать в бухгалтерию
+            <Printer className="h-3.5 w-3.5" />
+            <span>Печать Т-13</span>
           </Button>
-        )}
-
-        {status === 'В бухгалтерии' && (
-          <Button
-            size="sm"
-            onClick={() => handleAction(() => closeTabelAction(tabelId))}
-            disabled={loading}
-            className="bg-slate-700 hover:bg-slate-800 text-white gap-1.5"
-          >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />}
-            Закрыть период табеля
-          </Button>
-        )}
-
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => window.print()}
-          className="border-slate-300 text-slate-700 hover:bg-slate-50 gap-1.5"
-        >
-          <Printer className="h-3.5 w-3.5" />
-          Печать Т-13
-        </Button>
+        </div>
       </div>
 
-      {/* Reject Modal */}
+      {/* Модальное окно причины отклонения табеля */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
-            <DialogTitle>Возврат табеля на доработку</DialogTitle>
+            <DialogTitle>Отклонение табеля</DialogTitle>
             <DialogDescription>
-              Укажите причину отклонения. Табель вернется в статус «Формируется», а оператор увидит замечание в журнале.
+              Табель вернётся в статус «Формируется» для исправления ошибок. Укажите причину возврата.
             </DialogDescription>
           </DialogHeader>
+
           <div className="py-2">
             <Input
-              placeholder="Например: Не указаны часы явки для сотрудника..."
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Например: не учтён больничный лист за 15 число"
             />
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setRejectOpen(false)} disabled={loading}>
               Отмена
             </Button>
             <Button
-              variant="destructive"
-              onClick={handleReject}
               disabled={loading || !rejectReason.trim()}
+              onClick={() => runAction(() => rejectTabelAction(tabelId, userId, rejectReason))}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Отклонить
+              Вернуть на доработку
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

@@ -73,10 +73,10 @@ export async function setOtmetkaAction(params: {
     return { success: false, error: err.message || 'Ошибка при сохранении отметки' };
   }
 }
-
-export async function submitTabelAction(tabelId: number): Promise<ActionResult> {
+export async function submitTabelAction(tabelId: number, userId?: number): Promise<ActionResult> {
   try {
-    const res = await client`SELECT submit_tabel(${tabelId}::int) as status;`;
+    const activeUserId = userId ?? (await getActiveUserId());
+    const res = await client`SELECT submit_tabel(${tabelId}::int, ${activeUserId}::int) as status;`;
     revalidatePath('/');
     revalidatePath(`/tabel/${tabelId}`);
     return { success: true, message: `Табель отправлен на утверждение (статус: ${res[0]?.status})` };
