@@ -205,7 +205,28 @@ export async function fireSotrudnikAction(data: {
   prikazId: number;
 }) {
   try {
+    const session = await verifySession();
+    if (!session || session.role !== 'Администратор') {
+      return {
+        success: false,
+        error: 'Увольнять сотрудников может только администратор',
+      };
+    }
+
     const userId = await getActiveUserId();
+    const [operator] = await client<{ name_role: string }[]>`
+      SELECT r."name_role"
+      FROM "user_system" u
+      JOIN "user_role" r ON r."PK_user_role" = u."PK_user_role"
+      WHERE u."PK_user_system" = ${userId}
+    `;
+
+    if (operator?.name_role !== 'Администратор') {
+      return {
+        success: false,
+        error: 'Увольнять сотрудников может только администратор',
+      };
+    }
 
     const [res] = await client<{ fire_sotrudnik: string }[]>`
       SELECT public.fire_sotrudnik(
@@ -217,6 +238,8 @@ export async function fireSotrudnikAction(data: {
     `;
 
     revalidatePath('/employees');
+    revalidatePath('/dictionaries');
+    revalidatePath('/');
     return {
       success: true,
       message: res.fire_sotrudnik,

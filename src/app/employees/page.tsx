@@ -1,11 +1,13 @@
 import { getEmployeesList, getDictionaries, getPrikazy } from '@/lib/dal';
-
-export const dynamic = 'force-dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AddEmployeeDialog, FireEmployeeDialog } from '@/components/employee-dialogs';
 import { Users, Building, Briefcase } from 'lucide-react';
+import { getActiveUserId } from '../actions';
+import { client } from '@/db';
+
+export const dynamic = 'force-dynamic';
 
 export default async function EmployeesPage() {
   const [employees, dicts, prikazy] = await Promise.all([
@@ -16,6 +18,15 @@ export default async function EmployeesPage() {
 
   const activeEmployees = employees.filter((e) => !e.fireDate);
   const firedEmployees = employees.filter((e) => !!e.fireDate);
+
+  const activeUserId = await getActiveUserId();
+  const [currentOperator] = await client<{ role: string }[]>`
+    SELECT r."name_role" AS "role"
+    FROM "user_system" u
+    JOIN "user_role" r ON r."PK_user_role" = u."PK_user_role"
+    WHERE u."PK_user_system" = ${activeUserId}
+  `;
+  const isAdmin = currentOperator?.role === 'Администратор';
 
   return (
     <div className="space-y-6">
@@ -93,7 +104,9 @@ export default async function EmployeesPage() {
                 <TableHead className="font-semibold">Принят</TableHead>
                 <TableHead className="font-semibold">Приказы</TableHead>
                 <TableHead className="font-semibold">Статус</TableHead>
-                <TableHead className="text-right font-semibold pr-6">Действие</TableHead>
+                {isAdmin && (
+                  <TableHead className="text-right font-semibold pr-6">Действие</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,17 +157,19 @@ export default async function EmployeesPage() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right pr-6">
-                      {!isFired ? (
-                        <FireEmployeeDialog
-                          tabelNomer={e.tabelNomer}
-                          fio={e.fio}
-                          prikazy={prikazy}
-                        />
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">Архив</span>
-                      )}
-                    </TableCell>
+                    {isAdmin && (
+                      <TableCell className="text-right pr-6">
+                        {!isFired ? (
+                          <FireEmployeeDialog
+                            tabelNomer={e.tabelNomer}
+                            fio={e.fio}
+                            prikazy={prikazy}
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-400 italic">Архив</span>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
